@@ -52,6 +52,34 @@ On Android, once installed, you can also select text in another app (an email, a
 
 - **AI model:** defaults to `gemini-3.1-flash-lite`. You can type another Gemini model id in Settings.
 
+## Google Play
+
+This app can also ship on Google Play as a Trusted Web Activity (TWA): a small Android app that opens the live site
+(<https://wheelereli94-blip.github.io/what-am-i-signing/>) full screen in Chrome, with no browser bar.
+
+- `android/twa-manifest.json`: the [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap) config. Package name
+  `app.by5.whatamisigning`, launcher name "Am I Signing", version 1.0.0 (code 1).
+- `android/.gitignore`: keeps signing keys and build outputs out of git.
+- `play/listing.md`: store listing draft (name, descriptions, content rating, Data safety and App access answers, screenshot list).
+- `play/icon-512.png` and `play/feature-graphic.png`: store graphics. Redraw with `python3 tools/make-play-images.py`.
+- `privacy.html`: the privacy policy (linked in the footer; use its live address in Play Console).
+
+The build happens **after the site is public**, because Bubblewrap downloads the icons from the live site and the
+Android app checks `https://wheelereli94-blip.github.io/.well-known/assetlinks.json` (in the
+`wheelereli94-blip.github.io` repo) to open without a browser bar. Then, on a computer with Node:
+
+1. `npm i -g @bubblewrap/cli`
+2. In `android/`, create your own signing key (keep the file and its passwords safe; they are never committed):
+   `keytool -genkeypair -v -keystore android.keystore -alias android -keyalg RSA -keysize 2048 -validity 10000`
+3. In `android/`: `bubblewrap update --skipVersionUpgrade` (creates the Android project from `twa-manifest.json`),
+   then `bubblewrap build`. Upload `app-release-bundle.aab` in Play Console.
+4. In Play Console, open App integrity, copy the app signing key's SHA-256 fingerprint and paste it into
+   `.well-known/assetlinks.json` in the user-site repo for `app.by5.whatamisigning`.
+
+Bubblewrap's Android template targets API level 36, which Google Play requires for new apps (`twa-manifest.json` has no
+target SDK setting; `minSdkVersion` is Bubblewrap's default, 24). For each new release, raise `appVersionCode` and
+`appVersionName` (for example with `bubblewrap update`).
+
 ## Run it locally
 
 It is a static site with no build step and no dependencies. ES modules need to be served over http, so run any simple local server from this folder, for example:

@@ -3,13 +3,14 @@
 // site is served from a sub-folder such as /what-am-i-signing/ on GitHub Pages.
 //
 // Bump CACHE_VERSION whenever you change any file listed in SHELL.
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const CACHE_NAME = `wais-shell-${CACHE_VERSION}`;
 const SHELL = [
   './',
   './index.html',
   './styles.css',
   './manifest.webmanifest',
+  './privacy.html',
   './js/app.js',
   './js/logic.js',
   './js/gemini.js',

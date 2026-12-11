@@ -1,0 +1,56 @@
+{
+  "packageId": "app.by5.whatamisigning",
+  "host": "wheelereli94-blip.github.io",
+  "name": "What Am I Signing?",
+  "launcherName": "Am I Signing",
+  "display": "standalone",
+  "themeColor": "#1A5FB4",
+  "themeColorDark": "#121418",
+  "navigationColor": "#1A5FB4",
+  "navigationColorDark": "#121418",
+  "navigationDividerColor": "#1A5FB4",
+  "navigationDividerColorDark": "#121418",
+  "backgroundColor": "#FFFFFF",
+  "enableNotifications": false,
+  "startUrl": "/what-am-i-signing/",
+  "iconUrl": "https://wheelereli94-blip.github.io/what-am-i-signing/icons/icon-512.png",
+  "maskableIconUrl": "https://wheelereli94-blip.github.io/what-am-i-signing/icons/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "android"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://wheelereli94-blip.github.io/what-am-i-signing/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://wheelereli94-blip.github.io/what-am-i-signing/",
+  "minSdkVersion": 24,
+  "shareTarget": {
+    "action": "https://wheelereli94-blip.github.io/what-am-i-signing/",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [],
+  "appVersion": "1.0.0"
+}
