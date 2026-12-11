@@ -324,13 +324,13 @@ export function describeApiError(status, bodyText = '') {
   } catch { msg = String(bodyText || ''); }
   const all = `${msg} ${reason}`;
   if (/API_KEY_INVALID|API key not valid|API key expired/i.test(all) || status === 401) {
-    return { kind: 'key', message: 'Your API key did not work. Check it in Settings, or get a new free key.' };
+    return { kind: 'key', message: 'Your API key did not work. Check it in Settings, or make a new free key at aistudio.google.com/apikey.' };
   }
   if (status === 403) {
     return { kind: 'key', message: 'Your API key is not allowed to use this. Check the key in Settings, or make a new one.' };
   }
-  if (status === 429) {
-    return { kind: 'rate', message: 'Too many requests for now (free limit reached). Wait a minute and try again.' };
+  if (status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(all)) {
+    return { kind: 'rate', message: 'Your free Gemini key hit Google\'s limit for now. Wait a minute and try again. Big documents use more of the free limit.' };
   }
   if (status === 404) {
     return { kind: 'model', message: 'That AI model was not found. Check the model name in Settings, or reset it to the default.' };

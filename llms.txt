@@ -1,0 +1,32 @@
+# What Am I Signing?
+
+> Free plain-English check of a lease, quote or contract: summary, red flags and questions to ask before you sign. Not legal advice. A free web and Android app made by BY5 (https://by5.app/).
+
+What Am I Signing? gives you a plain-English summary of a lease, quote or contract, its key terms, red flags quoted word for word, and questions to ask before you sign. Paste the text, upload a PDF or snap photos of the pages.
+
+## What it does
+
+- Paste text, upload a PDF, or photograph pages of a lease, quote, contract, estimate or agreement.
+- Pick the document type and the reader's role (renter, homeowner, customer, contractor and more).
+- Get a plain-language summary, key terms (money, dates, cancellation, renewal, fees), red flags rated high, medium or low with exact quotes, questions to ask, and what is missing or unclear.
+- Share the red flags as text or an image; optional past-checks history kept on the device.
+- Uses the visitor's own Google Gemini key. Not legal advice.
+
+## Who it is for
+
+Renters, homeowners, customers and small business owners who want to understand a document before signing it.
+
+## How data is handled
+
+- No account and no sign-up. Free to use.
+- The visitor's work is saved only in their own browser on their device.
+- AI features use the visitor's own Google Gemini API key, saved only in their browser. Content goes from the browser straight to Google's Gemini API, never to BY5, and only when the visitor asks.
+- Anonymous usage stats (a random device ID and coarse events like "a result was made", never files, text, results, names, emails or location) go to PostHog on BY5's behalf. Visitors can turn them off in Settings; Global Privacy Control is honored.
+- Optional webhook: a visitor can send their own results to an https address they choose.
+
+## Links
+
+- [What Am I Signing?](https://wheelereli94-blip.github.io/what-am-i-signing/): open the app in any browser.
+- [Embed it on your site](https://wheelereli94-blip.github.io/what-am-i-signing/embed.html): one iframe with `?embed=1`, plus postMessage events for height and results.
+- [Privacy policy](https://wheelereli94-blip.github.io/what-am-i-signing/privacy.html): what is stored, what is sent, and how to turn stats off.
+- [BY5](https://by5.app/): software for local service businesses (scheduling, quotes, invoices), free to start. Contact: info@by5.app.

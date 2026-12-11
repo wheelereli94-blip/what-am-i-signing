@@ -44,7 +44,7 @@ On Android, once installed, you can also select text in another app (an email, a
 - Your document is never saved. Your API key (and model setting, if you change it) is kept in your browser's local storage. **Forget my key** removes it. **Clear** wipes the screen.
 - **Past checks** keeps only the summary, red flags and questions the app wrote, in this browser. Turn it off or **Delete all past checks** in the Past checks panel.
 - Share and the shareable image show red flag titles and short explanations only, never the document's text or quotes.
-- No analytics, trackers, cookies or outside scripts.
+- No ads, cookies or outside scripts. Anonymous usage stats (a random ID and events like "a check was made", never your document, results or key) go to PostHog unless you turn them off in Settings or your browser sends Global Privacy Control. See [Analytics](#analytics).
 - On Gemini's free tier, Google may use what you send to improve its products. Don't send private documents you're not okay with sharing.
 - The key is sent only in the `x-goog-api-key` header to `generativelanguage.googleapis.com`. No key is built into the code.
 
@@ -121,3 +121,48 @@ node --test
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Analytics
+
+Anonymous usage stats go to PostHog (the same project BY5 uses) by plain `fetch`/`sendBeacon` calls in
+`js/track.js`, with no PostHog script or SDK. Events: `app_opened`, `key_saved`, `first_result`,
+`result_created`, `result_shared`, `result_failed`, `install_prompt_shown`, `installed`,
+`by5_link_clicked`, `embed_loaded`, `webhook_sent`, `report_clicked` and `$exception` (errors, at most 5 a
+session). Each carries a random ID stored on the device (`what-am-i-signing-anon-id`), the app name and version, the page
+address without query or hash, the referring domain, first-touch `utm_*` tags, platform (`web`, `installed` or
+`twa`), a screen-width group and the browser language. Property values must be short tokens, so free text,
+file contents, AI results, amounts and the Gemini key can't be sent. At most 200 events per device per day,
+batched and sent when the page is hidden or every 20 events. No cookies, autocapture or session recording.
+
+- **Turn it off for one person:** uncheck **Share anonymous usage stats** in Settings (stored as `what-am-i-signing-analytics` = `off`).
+  Browsers that send Global Privacy Control are never tracked, and neither is `localhost` or a `file:` page.
+- **Turn it off everywhere or move it:** edit `analytics.host` and `analytics.key` in `js/config.js`. A blank key turns
+  stats off. The key is PostHog's public client-side project key, made to be shipped in front-end code.
+- **Sponsor slot:** `ads: { enabled: false }` in `js/config.js` and an empty, hidden `<aside id="sponsor-slot">` below
+  results. No ad code is loaded. Update `privacy.html` and the Play Data safety form before turning it on.
+
+## Embed
+
+Any site can show the tool in an iframe with `?embed=1`; see `embed.html` for the copy-paste code:
+
+```html
+<iframe src="https://wheelereli94-blip.github.io/what-am-i-signing/?embed=1" loading="lazy" style="width:100%;border:0;min-height:640px" title="What Am I Signing? by BY5"></iframe>
+```
+
+Embed mode hides the header and footer and shows a small "Powered by BY5" link. The page posts
+`{ source: 'by5-tool', app, type: 'ready' | 'resize' | 'result', height, summary }` to the parent window; `summary`
+only holds coarse fields (the number of red flags by level and the document type, never document text or AI results).
+
+## Webhook
+
+In Settings, people can add their own https webhook address and press **Send test**. After each result the app
+POSTs `{ app, version, created_at, result }` as JSON to that address (falling back to a `no-cors` request when the
+address doesn't allow browser requests). It sends the summary and the red flag list you see on screen (each flag's level, title and why it matters), with the document type and your role. Never the document itself, its text, file, photos or the quoted words. The Gemini key is never sent. Code: `js/webhook.js`.
+
+## SEO and AI visibility
+
+- `index.html` has a plain title and description, a canonical link, Open Graph and Twitter tags, `SoftwareApplication`
+  and `FAQPage` JSON-LD, a visible "What this does" section and `<noscript>` text.
+- `llms.txt` describes the tool for AI assistants (llmstxt.org format), and `sitemap.xml` lists the app, privacy and
+  embed pages. `robots.txt` lives at the site root, not here.
+- `test/seo.test.js` checks all of this.

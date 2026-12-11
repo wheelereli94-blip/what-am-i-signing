@@ -10,12 +10,19 @@ import { drawFlagsCard, canvasToBlob } from './card.js';
 import * as past from './history.js';
 import { reportMailto } from './report-link.js';
 import { by5SignupLink } from './by5-link.js';
+import { CONFIG } from './config.js';
+import { track, trackResult, trackShare, countBucket } from './track.js';
+import { errorCategory } from './errors.js';
+import { referralUrl } from './referral.js';
+import { setupEmbed, postEmbedResult } from './embed.js';
+import { setupExtras, sendToWebhook, trackKeySaved } from './extras.js';
 
 const KEY_STORE = 'wais.apiKey';
 const MODEL_STORE = 'wais.model';
 const TIMEOUT_MS = 120000;
 const CARD_NAME = 'watch-out-for-this.png';
-const APP_URL = appHomeUrl(location.href);
+// Share links point at the public app with referral tags (no details about the sharer).
+const APP_URL = appHomeUrl(location.href) ? referralUrl(appHomeUrl(location.href), CONFIG.app) : '';
 
 // localStorage can throw (private mode, blocked storage). Fall back to memory for this visit.
 const storage = (() => {
@@ -101,6 +108,7 @@ function initSettings() {
     store(MODEL_STORE, model === DEFAULT_MODEL ? '' : model);
     el.model.value = model;
     el.settingsMsg.textContent = key ? 'Saved.' : 'Saved. No key yet, so checks will not work until you add one.';
+    if (key) trackKeySaved();
     refreshKeyStatus();
   });
   el.forgetKey.addEventListener('click', () => {
@@ -395,29 +403,32 @@ function onShare() {
     if (APP_URL) data.url = APP_URL;
     shareNow(data, flags);
   } else if (method === 'copy') {
-    copyString(buildFlagsShareText(flags, APP_URL), 'Copied the red flags. You can paste them anywhere.');
+    copyString(buildFlagsShareText(flags, APP_URL), 'Copied the red flags. You can paste them anywhere.', 'flags');
   } else if (method === 'download' && downloadCard()) {
     el.shareMsg.textContent = 'The image was saved. You can send it from your photos or downloads.';
+    trackShare('downloaded', { what: 'flags' });
   }
 }
 
 function shareNow(data, flags) {
   let p;
   try { p = navigator.share(data); } catch (e) { p = Promise.reject(e); }
-  p.catch((e) => {
+  p.then(() => trackShare('shared', { what: 'flags' }), (e) => {
     if (e && e.name === 'AbortError') return; // they closed the share sheet
     if (downloadCard()) {
       el.shareMsg.textContent = 'Sharing did not work here, so the image was saved instead.';
+      trackShare('downloaded', { what: 'flags' });
     } else {
-      copyString(buildFlagsShareText(flags, APP_URL), 'Sharing did not work here, so the red flags were copied instead.');
+      copyString(buildFlagsShareText(flags, APP_URL), 'Sharing did not work here, so the red flags were copied instead.', 'flags');
     }
   });
 }
 
-async function copyString(text, okMsg) {
+async function copyString(text, okMsg, what = 'text') {
   try {
     await navigator.clipboard.writeText(text);
     el.shareMsg.textContent = okMsg;
+    trackShare('copied', { what });
   } catch {
     // Fallback for browsers without clipboard access
     const ta = document.createElement('textarea');
@@ -431,12 +442,13 @@ async function copyString(text, okMsg) {
     try { ok = document.execCommand('copy'); } catch { ok = false; }
     ta.remove();
     el.shareMsg.textContent = ok ? okMsg : 'Could not copy. Your browser blocked it.';
+    if (ok) trackShare('copied', { what });
   }
 }
 
 function copyText() {
   if (!state.result) return;
-  copyString(buildCopyText(state.result, state.meta), 'Copied. You can paste it anywhere.');
+  copyString(buildCopyText(state.result, state.meta), 'Copied. You can paste it anywhere.', 'full');
 }
 
 // ---------- past checks (on this device only) ----------
@@ -590,14 +602,32 @@ async function onSubmit(ev) {
     past.recordCheck(storage, result, state.meta);
     renderHistory();
     setBusy(false, 'Done. Results are below.');
+    afterCheck(result, state.meta);
   } catch (e) {
     setBusy(false, '');
+    track('result_failed', { kind: 'check', error: errorCategory(e) });
     showError(e && e.message ? e.message : 'Something went wrong. Please try again.');
     if (e && e.kind === 'key') el.settings.open = true;
   } finally {
     clearTimeout(timer);
     state.controller = null;
   }
+}
+
+// Stats, webhook and embed hand-off after a check. Stats get counts only. The webhook gets the
+// summary and red flags the person sees (severity, title, why), never the document or its quotes.
+function afterCheck(result, meta) {
+  const counts = countFlags(result.red_flags);
+  const flags = Array.isArray(result.red_flags) ? result.red_flags : [];
+  trackResult({ kind: 'check', doc_type: meta.docType, input: currentMode(), flags: countBucket(flags.length), high: Math.min(counts.high || 0, 100) });
+  sendToWebhook({
+    type: 'check',
+    doc_type: meta.docType,
+    role: meta.role,
+    summary: String(result.summary || ''),
+    red_flags: flags.map((f) => ({ severity: f.severity, title: String(f.title || ''), why: String(f.why || '') })),
+  });
+  postEmbedResult({ kind: 'check', doc_type: meta.docType, high: Math.min(counts.high || 0, 100), medium: Math.min(counts.medium || 0, 100), low: Math.min(counts.low || 0, 100) });
 }
 
 function clearAll() {
@@ -673,6 +703,8 @@ initHistory();
 initInstall();
 showMode();
 takeSharedText();
+setupExtras({ hasKey: () => Boolean(load(KEY_STORE)), openSettings: () => { el.settings.open = true; el.apiKey.focus(); } });
+setupEmbed({ app: CONFIG.app, onLoaded: () => track('embed_loaded') });
 for (const r of el.form.querySelectorAll('input[name="mode"]')) r.addEventListener('change', () => { hideError(); showMode(); });
 el.docText.addEventListener('input', updateCharCount);
 el.pdfFile.addEventListener('change', onFilePicked);
