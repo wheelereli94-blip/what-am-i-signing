@@ -8,6 +8,7 @@ import { buildRequestBody, analyzeDocument } from './gemini.js';
 import { fileToBase64, shrinkPhoto } from './files.js';
 import { drawFlagsCard, canvasToBlob } from './card.js';
 import * as past from './history.js';
+import { reportMailto } from './report-link.js';
 
 const KEY_STORE = 'wais.apiKey';
 const MODEL_STORE = 'wais.model';
@@ -47,7 +48,13 @@ const el = {
   history: $('history'), historyTitle: $('historyTitle'), historyOn: $('historyOn'), historyEmpty: $('historyEmpty'),
   historyList: $('historyList'), clearHistory: $('clearHistory'), historyMsg: $('historyMsg'),
   installRow: $('installRow'), installBtn: $('installBtn'), iosHint: $('iosHint'),
+  reportResult: $('reportResult'),
 };
+
+// Play AI content policy: "Report this result" opens an email draft. It never includes the
+// document, its text or the AI's quotes from it, only what the person chooses to type.
+const REPORT_HREF = reportMailto('What Am I Signing?');
+el.reportResult.href = REPORT_HREF;
 
 const state = {
   photos: [], // { file, url }
@@ -492,7 +499,14 @@ function renderHistory() {
       el.historyMsg.textContent = 'Deleted.';
       renderHistory();
     });
-    body.append(del);
+    const report = document.createElement('a');
+    report.className = 'report-link';
+    report.href = REPORT_HREF;
+    report.textContent = 'Report this result';
+    const reportRow = document.createElement('p');
+    reportRow.className = 'report-row';
+    reportRow.append(report);
+    body.append(del, reportRow);
     det.append(body);
     item.append(det);
     el.historyList.append(item);
