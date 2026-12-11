@@ -1,5 +1,7 @@
 # What Am I Signing?
 
+**Use it free in your browser: <https://wheelereli94-blip.github.io/what-am-i-signing/>** (no sign-up, no ads; the AI part uses your own free Google key).
+
 Paste, upload or photograph a lease, quote, service agreement or contract and get:
 
 - a one-paragraph plain-language summary
