@@ -178,14 +178,82 @@ export function buildCopyText(result, meta = {}) {
   return out.join('\n');
 }
 
-/** Short text version of just the red flags, used when sharing the card. */
-export function buildFlagsShareText(flags) {
+/**
+ * Short text version of just the red flags, used when sharing.
+ * Titles only: never the document's own words (quotes) or its text.
+ */
+export function buildFlagsShareText(flags, appUrl = '') {
   const list = sortFlags(flags);
-  if (!list.length) return `No red flags found. ${CREDIT_LINE}`;
+  const credit = appUrl ? `${CREDIT_LINE} ${appUrl}` : CREDIT_LINE;
+  if (!list.length) return `No red flags found. ${credit}`;
   const lines = ['Watch out for this:'];
-  list.forEach((f) => lines.push(`- [${SEVERITY_LABELS[normalizeSeverity(f.severity)]}] ${str(f.title) || str(f.why)}`));
-  lines.push('', CREDIT_LINE, NOT_LEGAL_ADVICE);
+  list.forEach((f) => lines.push(`- [${SEVERITY_LABELS[normalizeSeverity(f.severity)]}] ${str(f.title, 200) || str(f.why, 200)}`));
+  lines.push('', credit, NOT_LEGAL_ADVICE);
   return lines.join('\n');
+}
+
+/**
+ * The app's own home address (no query or hash), for share text and the card.
+ * Returns '' for anything that is not http(s), so local files never leak a path.
+ */
+export function appHomeUrl(href) {
+  try {
+    const u = new URL('./', href);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+    u.search = '';
+    u.hash = '';
+    return u.href;
+  } catch { return ''; }
+}
+
+/** "example.com/app" from "https://example.com/app/". */
+export function shortSiteLabel(url) {
+  return typeof url === 'string' ? url.replace(/^https?:\/\//, '').replace(/\/$/, '') : '';
+}
+
+/**
+ * Which way to share, best first. Pass what the browser supports.
+ * 'files' = share the image, 'text' = share text, 'copy' = copy text, 'download' = save the image.
+ */
+export function pickShareMethod({ hasCard = false, canShareFiles = false, canShareText = false, canCopy = false } = {}) {
+  if (hasCard && canShareFiles) return 'files';
+  if (canShareText) return 'text';
+  if (canCopy) return 'copy';
+  return hasCard ? 'download' : 'none';
+}
+
+/**
+ * Text sent to the app from another app's Share menu (manifest share_target, GET).
+ * params is a URLSearchParams. Returns '' when nothing was shared.
+ */
+export function readSharedText(params, max = MAX_TEXT_CHARS) {
+  if (!params || typeof params.get !== 'function') return '';
+  const parts = ['title', 'text', 'url']
+    .map((k) => (params.get(k) || '').trim())
+    .filter(Boolean);
+  const unique = parts.filter((p, i) => parts.indexOf(p) === i);
+  const t = unique.join('\n\n');
+  return t.length > max ? t.slice(0, max) : t;
+}
+
+export function isImageFile(file) {
+  if (!file) return false;
+  return (typeof file.type === 'string' && file.type.startsWith('image/'))
+    || /\.(jpe?g|png|webp|heic|heif|gif|bmp|avif)$/i.test(file.name || '');
+}
+
+export function isHeicFile(file) {
+  if (!file) return false;
+  return /^image\/hei[cf](-sequence)?$/i.test(file.type || '') || /\.hei[cf]$/i.test(file.name || '');
+}
+
+/** Plain message for a photo this browser could not open. */
+export function photoOpenError(file) {
+  const name = file && file.name ? `"${str(file.name, 80)}"` : 'That photo';
+  if (isHeicFile(file)) {
+    return `${name} is an iPhone HEIC photo, and this browser can't open it. Please use a JPG, a screenshot of the page, or a PDF instead.`;
+  }
+  return `${name} could not be opened. Please use a JPG or PNG photo, a screenshot of the page, or a PDF instead.`;
 }
 
 /**

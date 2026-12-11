@@ -1,5 +1,6 @@
 // Draws the "Watch out for this" card on a canvas.
-import { sortFlags, wrapText, countFlags, SEVERITY_LABELS, DOC_TYPES, CREDIT_LINE, NOT_LEGAL_ADVICE } from './logic.js';
+// It shows red flag titles and short explanations only, never the document's own words.
+import { sortFlags, wrapText, countFlags, shortSiteLabel, SEVERITY_LABELS, DOC_TYPES, CREDIT_LINE, NOT_LEGAL_ADVICE } from './logic.js';
 
 const W = 1080;
 const PAD = 64;
@@ -16,7 +17,7 @@ const COLORS = {
 };
 const MAX_FLAGS = 8;
 
-function layout(ctx, flags, docType) {
+function layout(ctx, flags, docType, appUrl) {
   const ops = [];
   let y = PAD;
   const textW = W - PAD * 2;
@@ -75,6 +76,12 @@ function layout(ctx, flags, docType) {
   ctx.font = `600 30px ${FONT}`;
   ops.push({ t: 'text', font: ctx.font, color: COLORS.accent, x: PAD, y: y + 30, s: CREDIT_LINE });
   y += 46;
+  const site = shortSiteLabel(appUrl);
+  if (site) {
+    ctx.font = `400 28px ${FONT}`;
+    ops.push({ t: 'text', font: ctx.font, color: COLORS.ink, x: PAD, y: y + 28, s: site });
+    y += 44;
+  }
   ctx.font = `400 24px ${FONT}`;
   ops.push({ t: 'text', font: ctx.font, color: COLORS.muted, x: PAD, y: y + 24, s: NOT_LEGAL_ADVICE });
   y += 24 + PAD;
@@ -92,11 +99,11 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 /** Returns a canvas with the card drawn on it. */
-export function drawFlagsCard(flags, docType) {
+export function drawFlagsCard(flags, docType, appUrl = '') {
   const list = sortFlags(flags);
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
-  const { ops, height } = layout(ctx, list, docType);
+  const { ops, height } = layout(ctx, list, docType, appUrl);
   canvas.width = W;
   canvas.height = height;
   ctx.fillStyle = COLORS.bg;

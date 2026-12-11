@@ -2,14 +2,35 @@
 import {
   DEFAULT_MODEL, MAX_PHOTOS, MAX_TEXT_CHARS, SEVERITY_LABELS,
   checkPdf, cleanModelId, countFlags, buildCopyText, buildFlagsShareText, formatBytes,
+  appHomeUrl, pickShareMethod, readSharedText, isImageFile, photoOpenError,
 } from './logic.js';
 import { buildRequestBody, analyzeDocument } from './gemini.js';
 import { fileToBase64, shrinkPhoto } from './files.js';
 import { drawFlagsCard, canvasToBlob } from './card.js';
+import * as past from './history.js';
 
 const KEY_STORE = 'wais.apiKey';
 const MODEL_STORE = 'wais.model';
 const TIMEOUT_MS = 120000;
+const CARD_NAME = 'watch-out-for-this.png';
+const APP_URL = appHomeUrl(location.href);
+
+// localStorage can throw (private mode, blocked storage). Fall back to memory for this visit.
+const storage = (() => {
+  try {
+    const t = '__wais_test__';
+    localStorage.setItem(t, '1');
+    localStorage.removeItem(t);
+    return localStorage;
+  } catch {
+    const m = new Map();
+    return {
+      getItem: (k) => (m.has(k) ? m.get(k) : null),
+      setItem: (k, v) => { m.set(k, String(v)); },
+      removeItem: (k) => { m.delete(k); },
+    };
+  }
+})();
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -22,7 +43,10 @@ const el = {
   summary: $('summary'), flagCounts: $('flagCounts'), flags: $('flags'), terms: $('terms'),
   questions: $('questions'), missingWrap: $('missingWrap'), missing: $('missing'), normal: $('normal'),
   makeCard: $('makeCard'), copyText: $('copyText'), cardArea: $('cardArea'), cardImg: $('cardImg'),
-  downloadCard: $('downloadCard'), shareCard: $('shareCard'), shareMsg: $('shareMsg'),
+  downloadCard: $('downloadCard'), shareBtn: $('shareBtn'), shareMsg: $('shareMsg'),
+  history: $('history'), historyTitle: $('historyTitle'), historyOn: $('historyOn'), historyEmpty: $('historyEmpty'),
+  historyList: $('historyList'), clearHistory: $('clearHistory'), historyMsg: $('historyMsg'),
+  installRow: $('installRow'), installBtn: $('installBtn'), iosHint: $('iosHint'),
 };
 
 const state = {
@@ -31,15 +55,16 @@ const state = {
   meta: null,
   cardBlob: null,
   cardUrl: '',
+  cardJob: 0,
   controller: null,
 };
 
-// ---------- storage (key + model only) ----------
+// ---------- storage (key + model; history lives in history.js) ----------
 function store(k, v) {
-  try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch { /* private mode */ }
+  try { if (v) storage.setItem(k, v); else storage.removeItem(k); } catch { /* private mode */ }
 }
 function load(k) {
-  try { return localStorage.getItem(k) || ''; } catch { return ''; }
+  try { return storage.getItem(k) || ''; } catch { return ''; }
 }
 
 function refreshKeyStatus() {
@@ -108,8 +133,9 @@ function renderThumbs() {
   state.photos.forEach((p, i) => {
     const li = document.createElement('li');
     const img = document.createElement('img');
-    img.src = p.url;
     img.alt = `Page ${i + 1}`;
+    img.addEventListener('error', () => dropBadPhoto(p), { once: true });
+    img.src = p.url;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = 'Remove';
@@ -126,17 +152,54 @@ function renderThumbs() {
   });
 }
 
-function addPhotos() {
-  const files = [...el.photoFiles.files].filter((f) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif|gif)$/i.test(f.name));
-  el.photoFiles.value = '';
+// A photo this browser can't decode (often HEIC outside Safari): take it out and say why.
+function dropBadPhoto(p) {
+  const i = state.photos.indexOf(p);
+  if (i === -1) return;
+  URL.revokeObjectURL(p.url);
+  state.photos.splice(i, 1);
+  renderThumbs();
+  showError(photoOpenError(p.file));
+}
+
+function addPhotoFiles(list) {
+  const files = list.filter(isImageFile);
   let skipped = 0;
   for (const f of files) {
     if (state.photos.length >= MAX_PHOTOS) { skipped++; continue; }
     state.photos.push({ file: f, url: URL.createObjectURL(f) });
   }
+  hideError();
   renderThumbs();
   if (skipped) showError(`Only ${MAX_PHOTOS} photos can be checked at once. ${skipped} were left out. For longer documents, try a PDF.`);
-  else hideError();
+  else if (list.length && !files.length) showError('That file is not a photo. Please use a JPG, a screenshot of the page, or a PDF.');
+}
+
+function addPhotos() {
+  const files = [...el.photoFiles.files];
+  el.photoFiles.value = '';
+  addPhotoFiles(files);
+}
+
+function setMode(mode) {
+  const r = el.form.querySelector(`input[name="mode"][value="${mode}"]`);
+  if (r) r.checked = true;
+  showMode();
+}
+
+// The file picker takes PDFs and photos. A photo goes to the Photos list.
+function onFilePicked() {
+  const f = el.pdfFile.files[0];
+  const isPdf = !!f && (f.type === 'application/pdf' || /\.pdf$/i.test(f.name || ''));
+  if (f && !isPdf && isImageFile(f)) {
+    el.pdfFile.value = '';
+    el.pdfInfo.textContent = '';
+    setMode('photos');
+    addPhotoFiles([f]);
+    el.status.textContent = 'Photo added. You can add more pages here.';
+    return;
+  }
+  showPdfInfo();
 }
 
 // ---------- messages ----------
@@ -200,7 +263,7 @@ function renderResults(r) {
       el.flags.append(item);
     }
   }
-  el.makeCard.disabled = !r.red_flags.length;
+  el.makeCard.hidden = !r.red_flags.length;
 
   el.terms.replaceChildren();
   if (!r.key_terms.length) {
@@ -245,63 +308,106 @@ function renderResults(r) {
 }
 
 function resetCard() {
+  state.cardJob++;
   if (state.cardUrl) URL.revokeObjectURL(state.cardUrl);
   state.cardUrl = '';
   state.cardBlob = null;
   el.cardImg.removeAttribute('src');
   el.cardArea.hidden = true;
-  el.shareCard.hidden = true;
+  el.makeCard.textContent = 'See the image';
   el.shareMsg.textContent = '';
 }
 
-async function makeCard() {
-  if (!state.result) return;
+// Draw the card as soon as results show, so the Share tap can call navigator.share
+// straight away (iPhone Safari refuses to share after a slow await in the tap).
+async function prepareCard() {
   resetCard();
+  if (!state.result || !state.result.red_flags.length) return;
+  const job = state.cardJob;
   try {
-    const canvas = drawFlagsCard(state.result.red_flags, state.meta.docType);
-    state.cardBlob = await canvasToBlob(canvas);
-    state.cardUrl = URL.createObjectURL(state.cardBlob);
+    const canvas = drawFlagsCard(state.result.red_flags, state.meta.docType, APP_URL);
+    const blob = await canvasToBlob(canvas);
+    if (job !== state.cardJob) return; // a newer check or Clear happened meanwhile
+    state.cardBlob = blob;
+    state.cardUrl = URL.createObjectURL(blob);
     el.cardImg.src = state.cardUrl;
-    el.cardArea.hidden = false;
-    const file = new File([state.cardBlob], 'watch-out-for-this.png', { type: 'image/png' });
-    el.shareCard.hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
-  } catch (e) {
-    el.shareMsg.textContent = e.message || 'Could not make the image.';
+  } catch {
+    // Share still works as text; "See the image" will try again.
   }
+}
+
+async function toggleCard() {
+  if (!el.cardArea.hidden) {
+    el.cardArea.hidden = true;
+    el.makeCard.textContent = 'See the image';
+    return;
+  }
+  if (!state.cardBlob) await prepareCard();
+  if (!state.cardBlob) {
+    el.shareMsg.textContent = 'Could not make the image here. Try "Copy as text" instead.';
+    return;
+  }
+  el.cardArea.hidden = false;
+  el.makeCard.textContent = 'Hide the image';
 }
 
 function downloadCard() {
-  if (!state.cardUrl) return;
+  if (!state.cardUrl) return false;
   const a = document.createElement('a');
   a.href = state.cardUrl;
-  a.download = 'watch-out-for-this.png';
+  a.download = CARD_NAME;
   document.body.append(a);
   a.click();
   a.remove();
+  return true;
 }
 
-async function shareCard() {
-  if (!state.cardBlob) return;
-  const file = new File([state.cardBlob], 'watch-out-for-this.png', { type: 'image/png' });
-  try {
-    await navigator.share({
-      files: [file],
-      title: 'Watch out for this',
-      text: buildFlagsShareText(state.result.red_flags),
-    });
-    el.shareMsg.textContent = '';
-  } catch (e) {
-    if (e && e.name === 'AbortError') return;
-    el.shareMsg.textContent = 'Sharing did not work here. Use "Download image" instead.';
+function canShareData(data) {
+  try { return !!(navigator.canShare && navigator.canShare(data)); } catch { return false; }
+}
+
+// Runs directly in the click handler: no await before navigator.share.
+function onShare() {
+  if (!state.result) return;
+  const flags = state.result.red_flags;
+  const file = state.cardBlob ? new File([state.cardBlob], CARD_NAME, { type: 'image/png' }) : null;
+  const method = pickShareMethod({
+    hasCard: !!file,
+    canShareFiles: !!file && canShareData({ files: [file] }),
+    canShareText: typeof navigator.share === 'function',
+    canCopy: true, // copyString has its own fallback
+  });
+  el.shareMsg.textContent = '';
+  if (method === 'files') {
+    shareNow({ files: [file], title: 'Watch out for this', text: buildFlagsShareText(flags, APP_URL) }, flags);
+  } else if (method === 'text') {
+    const data = { title: 'What Am I Signing?', text: buildFlagsShareText(flags) };
+    if (APP_URL) data.url = APP_URL;
+    shareNow(data, flags);
+  } else if (method === 'copy') {
+    copyString(buildFlagsShareText(flags, APP_URL), 'Copied the red flags. You can paste them anywhere.');
+  } else if (method === 'download' && downloadCard()) {
+    el.shareMsg.textContent = 'The image was saved. You can send it from your photos or downloads.';
   }
 }
 
-async function copyText() {
-  if (!state.result) return;
-  const text = buildCopyText(state.result, state.meta);
+function shareNow(data, flags) {
+  let p;
+  try { p = navigator.share(data); } catch (e) { p = Promise.reject(e); }
+  p.catch((e) => {
+    if (e && e.name === 'AbortError') return; // they closed the share sheet
+    if (downloadCard()) {
+      el.shareMsg.textContent = 'Sharing did not work here, so the image was saved instead.';
+    } else {
+      copyString(buildFlagsShareText(flags, APP_URL), 'Sharing did not work here, so the red flags were copied instead.');
+    }
+  });
+}
+
+async function copyString(text, okMsg) {
   try {
     await navigator.clipboard.writeText(text);
-    el.shareMsg.textContent = 'Copied. You can paste it anywhere.';
+    el.shareMsg.textContent = okMsg;
   } catch {
     // Fallback for browsers without clipboard access
     const ta = document.createElement('textarea');
@@ -314,8 +420,100 @@ async function copyText() {
     let ok = false;
     try { ok = document.execCommand('copy'); } catch { ok = false; }
     ta.remove();
-    el.shareMsg.textContent = ok ? 'Copied. You can paste it anywhere.' : 'Could not copy. Your browser blocked it.';
+    el.shareMsg.textContent = ok ? okMsg : 'Could not copy. Your browser blocked it.';
   }
+}
+
+function copyText() {
+  if (!state.result) return;
+  copyString(buildCopyText(state.result, state.meta), 'Copied. You can paste it anywhere.');
+}
+
+// ---------- past checks (on this device only) ----------
+function formatWhen(iso) {
+  try {
+    return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  } catch { return iso.slice(0, 16).replace('T', ' '); }
+}
+
+function renderHistory() {
+  const list = past.loadHistory(storage);
+  const on = past.isHistoryOn(storage);
+  el.historyOn.checked = on;
+  el.historyTitle.textContent = list.length ? `Past checks (${list.length})` : 'Past checks';
+  el.historyEmpty.textContent = on ? 'No past checks yet.' : 'Saving past checks is off.';
+  el.historyEmpty.hidden = list.length > 0;
+  el.clearHistory.hidden = !list.length;
+  el.historyList.replaceChildren();
+  for (const entry of list) {
+    const item = document.createElement('li');
+    const det = document.createElement('details');
+    const sum = document.createElement('summary');
+    const when = document.createElement('span');
+    when.className = 'when';
+    when.textContent = formatWhen(entry.at);
+    sum.append(document.createTextNode(past.historyLabel(entry)), document.createElement('br'), when);
+    det.append(sum);
+
+    const body = document.createElement('div');
+    body.className = 'history-body';
+    const p = document.createElement('p');
+    p.textContent = entry.summary;
+    body.append(p);
+    if (entry.flags.length) {
+      const ul = document.createElement('ul');
+      ul.className = 'history-flags';
+      for (const f of entry.flags) {
+        const fli = document.createElement('li');
+        const badge = document.createElement('span');
+        badge.className = `badge sev-${f.severity}`;
+        badge.textContent = SEVERITY_LABELS[f.severity];
+        const t = document.createElement('strong');
+        t.textContent = ` ${f.title || ''}`;
+        fli.append(badge, t);
+        if (f.why) fli.append(document.createTextNode(` ${f.why}`));
+        ul.append(fli);
+      }
+      body.append(ul);
+    }
+    if (entry.questions.length) {
+      const h = document.createElement('p');
+      h.className = 'small';
+      h.textContent = 'Questions to ask:';
+      const ol = document.createElement('ol');
+      for (const q of entry.questions) ol.append(li(q));
+      body.append(h, ol);
+    }
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.textContent = 'Delete this one';
+    del.addEventListener('click', () => {
+      past.saveHistory(storage, past.removeFromHistory(past.loadHistory(storage), entry.id));
+      el.historyMsg.textContent = 'Deleted.';
+      renderHistory();
+    });
+    body.append(del);
+    det.append(body);
+    item.append(det);
+    el.historyList.append(item);
+  }
+}
+
+function initHistory() {
+  renderHistory();
+  el.historyOn.addEventListener('change', () => {
+    past.setHistoryOn(storage, el.historyOn.checked);
+    el.historyMsg.textContent = el.historyOn.checked
+      ? 'On. A short summary of each new check will be kept on this device.'
+      : 'Off. New checks will not be kept. Past ones stay until you delete them.';
+    renderHistory();
+  });
+  el.clearHistory.addEventListener('click', () => {
+    if (!window.confirm('Delete all past checks from this device?')) return;
+    past.clearHistory(storage);
+    el.historyMsg.textContent = 'All past checks were deleted from this device.';
+    renderHistory();
+  });
 }
 
 // ---------- check ----------
@@ -370,8 +568,10 @@ async function onSubmit(ev) {
     });
     state.result = result;
     state.meta = { docType: input.docType, role: input.role };
-    resetCard();
     renderResults(result);
+    prepareCard();
+    past.recordCheck(storage, result, state.meta);
+    renderHistory();
     setBusy(false, 'Done. Results are below.');
   } catch (e) {
     setBusy(false, '');
@@ -399,8 +599,7 @@ function clearAll() {
   for (const n of [el.flags, el.terms, el.questions, el.missing, el.normal]) n.replaceChildren();
   el.docType.selectedIndex = 0;
   el.role.selectedIndex = 0;
-  el.form.querySelector('input[name="mode"][value="text"]').checked = true;
-  showMode();
+  setMode('text');
   updateCharCount();
   showPdfInfo();
   hideError();
@@ -408,16 +607,63 @@ function clearAll() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+// ---------- text shared from another app (manifest share_target, GET) ----------
+function takeSharedText() {
+  const params = new URLSearchParams(location.search);
+  if (!['title', 'text', 'url'].some((k) => params.has(k))) return;
+  const shared = readSharedText(params);
+  // Take the shared text out of the address bar and history right away.
+  try { history.replaceState(null, '', location.pathname + location.hash); } catch { /* ignore */ }
+  if (!shared) return;
+  setMode('text');
+  el.docText.value = shared;
+  updateCharCount();
+  el.status.textContent = 'Shared text added. Pick the kind of document, then press "Check this document".';
+}
+
+// ---------- install to home screen ----------
+function initInstall() {
+  let prompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    prompt = e;
+    el.installRow.hidden = false;
+  });
+  window.addEventListener('appinstalled', () => { el.installRow.hidden = true; prompt = null; });
+  el.installBtn.addEventListener('click', () => {
+    if (!prompt) return;
+    prompt.prompt();
+    Promise.resolve(prompt.userChoice).finally(() => { prompt = null; el.installRow.hidden = true; });
+  });
+  const standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  el.iosHint.hidden = !(ios && !standalone);
+}
+
+// Offline app shell. The app works the same without it.
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  const okOrigin = location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname);
+  if (!okOrigin) return;
+  const go = () => navigator.serviceWorker.register(new URL('../sw.js', import.meta.url).href).catch(() => { /* not available */ });
+  if (document.readyState === 'complete') go();
+  else window.addEventListener('load', go, { once: true });
+}
+
 // ---------- start ----------
 initSettings();
+initHistory();
+initInstall();
 showMode();
+takeSharedText();
 for (const r of el.form.querySelectorAll('input[name="mode"]')) r.addEventListener('change', () => { hideError(); showMode(); });
 el.docText.addEventListener('input', updateCharCount);
-el.pdfFile.addEventListener('change', showPdfInfo);
+el.pdfFile.addEventListener('change', onFilePicked);
 el.photoFiles.addEventListener('change', addPhotos);
 el.form.addEventListener('submit', onSubmit);
 el.clearBtn.addEventListener('click', clearAll);
-el.makeCard.addEventListener('click', makeCard);
+el.makeCard.addEventListener('click', toggleCard);
 el.downloadCard.addEventListener('click', downloadCard);
-el.shareCard.addEventListener('click', shareCard);
+el.shareBtn.addEventListener('click', onShare);
 el.copyText.addEventListener('click', copyText);
+registerServiceWorker();

@@ -1,4 +1,5 @@
 // Browser-only helpers for reading files.
+import { photoOpenError } from './logic.js';
 
 /** Read a File as base64 (no data: prefix). */
 export function fileToBase64(file) {
@@ -13,14 +14,17 @@ export function fileToBase64(file) {
   });
 }
 
-function loadImage(file) {
+/** Load a File into an <img>. Rejects with a plain message (HEIC needs Safari). */
+export function loadImage(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error(`Could not open "${file.name || 'photo'}". Try a JPEG or PNG photo.`));
+      const e = new Error(photoOpenError(file));
+      e.kind = 'photo';
+      reject(e);
     };
     img.src = url;
   });

@@ -2,12 +2,39 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>What Am I Signing? Plain-language check of a lease, quote or contract</title>
   <meta name="description" content="Paste, upload or photograph a lease, quote or contract. Get a plain-language summary, red flags and questions to ask before you sign. Free.">
-  <meta name="theme-color" content="#1a5fb4">
+  <meta name="theme-color" content="#1a5fb4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121418" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="no-referrer">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E">
+  <link rel="canonical" href="https://wheelereli94-blip.github.io/what-am-i-signing/">
+
+  <!-- Link previews (Open Graph / Twitter). Image URLs must be absolute. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="What Am I Signing?">
+  <meta property="og:title" content="What Am I Signing? Check a lease, quote or contract before you sign">
+  <meta property="og:description" content="Upload or snap a photo of a lease, quote or contract. Get the plain-English version, red flags and questions to ask. Free, runs in your browser.">
+  <meta property="og:url" content="https://wheelereli94-blip.github.io/what-am-i-signing/">
+  <meta property="og:image" content="https://wheelereli94-blip.github.io/what-am-i-signing/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="What Am I Signing? A page with a magnifying glass and a red warning mark.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="What Am I Signing? Check a lease, quote or contract before you sign">
+  <meta name="twitter:description" content="Plain-English summary, red flags and questions to ask before you sign. Free, runs in your browser.">
+  <meta name="twitter:image" content="https://wheelereli94-blip.github.io/what-am-i-signing/og-image.png">
+
+  <!-- Install to home screen -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Am I Signing?">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -39,12 +66,26 @@
       </div>
     </details>
 
+    <details class="settings history" id="history">
+      <summary><span id="historyTitle">Past checks</span></summary>
+      <div class="settings-body">
+        <p class="small">Only the summary and red flags the app wrote are kept, on this device only. Your document, its text and its exact words are never saved.</p>
+        <label class="toggle"><input type="checkbox" id="historyOn"> Keep a summary of each check on this device</label>
+        <p class="small" id="historyEmpty">No past checks yet.</p>
+        <ul class="history-list" id="historyList" aria-label="Past checks"></ul>
+        <div class="row">
+          <button type="button" id="clearHistory">Delete all past checks</button>
+        </div>
+        <p class="small" id="historyMsg" role="status" aria-live="polite"></p>
+      </div>
+    </details>
+
     <form id="checkForm" novalidate>
       <fieldset class="choose">
         <legend>1. Add your document</legend>
         <div class="seg">
           <label><input type="radio" name="mode" value="text" checked> Paste text</label>
-          <label><input type="radio" name="mode" value="pdf"> Upload PDF</label>
+          <label><input type="radio" name="mode" value="pdf"> Upload file</label>
           <label><input type="radio" name="mode" value="photos"> Photos</label>
         </div>
 
@@ -55,14 +96,14 @@
         </div>
 
         <div class="panel" data-mode="pdf" hidden>
-          <label for="pdfFile">Choose a PDF (up to 14 MB)</label>
-          <input id="pdfFile" type="file" accept="application/pdf,.pdf">
+          <label for="pdfFile">Choose a PDF (up to 14 MB) or a photo</label>
+          <input id="pdfFile" type="file" accept="application/pdf,.pdf,image/*,.heic,.heif">
           <p class="small" id="pdfInfo" aria-live="polite"></p>
         </div>
 
         <div class="panel" data-mode="photos" hidden>
           <label for="photoFiles">Take or choose photos of the pages (up to 6)</label>
-          <input id="photoFiles" type="file" accept="image/*" multiple>
+          <input id="photoFiles" type="file" accept="image/*,.heic,.heif" multiple>
           <p class="small">Tip: flat page, good light, whole page in the frame. Add pages in order.</p>
           <ul class="thumbs" id="thumbs" aria-label="Photos added"></ul>
         </div>
@@ -96,7 +137,7 @@
         <button type="submit" id="checkBtn" class="primary big">Check this document</button>
         <button type="button" id="clearBtn">Clear</button>
       </div>
-      <p class="small">Nothing you check is saved. Only your key and model setting stay in this browser. "Clear" wipes the screen.</p>
+      <p class="small">Your document is never saved. Your key, settings and (unless you turn it off) a short summary of each check stay in this browser only. "Clear" wipes the screen.</p>
     </form>
 
     <p id="status" class="status" role="status" aria-live="polite"></p>
@@ -114,18 +155,20 @@
       <ol id="flags" class="flags"></ol>
 
       <div class="share">
+        <p class="share-title">Send this to someone</p>
         <div class="row">
-          <button type="button" id="makeCard">Make a shareable image</button>
+          <button type="button" id="shareBtn" class="primary">Share</button>
           <button type="button" id="copyText">Copy as text</button>
+          <button type="button" id="makeCard">See the image</button>
         </div>
         <div id="cardArea" hidden>
           <img id="cardImg" alt="Image of the red flags list">
           <div class="row">
-            <button type="button" id="downloadCard" class="primary">Download image</button>
-            <button type="button" id="shareCard" hidden>Share</button>
+            <button type="button" id="downloadCard">Download image</button>
           </div>
         </div>
         <p class="small" id="shareMsg" role="status" aria-live="polite"></p>
+        <p class="small">Share and the image list red flag titles only, never your document's words. "Copy as text" copies the full check, quotes included.</p>
       </div>
 
       <h3>Key terms</h3>
@@ -151,7 +194,9 @@
 
   <footer class="foot">
     <p>Free tool. <strong>Not legal advice.</strong> Your document goes from your browser straight to Google's AI using your key.</p>
-    <!-- CREDIT LINE PLACEHOLDER: add a "made by" credit line here later. -->
+    <p class="install" id="installRow" hidden>Use it like an app: <button type="button" id="installBtn">Add to home screen</button></p>
+    <p class="small" id="iosHint" hidden>On iPhone or iPad: tap the Share button in Safari, then "Add to Home Screen".</p>
+    <p class="credit"><a href="https://by5.app/" target="_blank" rel="noopener">Made with BY5</a></p>
   </footer>
 
   <script type="module" src="js/app.js"></script>
