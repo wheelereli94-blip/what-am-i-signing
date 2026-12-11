@@ -9,6 +9,9 @@ What Am I Signing? gives you a plain-English summary of a lease, quote or contra
 - Paste text, upload a PDF, or photograph pages of a lease, quote, contract, estimate or agreement.
 - Pick the document type and the reader's role (renter, homeowner, customer, contractor and more).
 - Get a plain-language summary, key terms (money, dates, cancellation, renewal, fees), red flags rated high, medium or low with exact quotes, questions to ask, and what is missing or unclear.
+- A fairness grade (A balanced to F very one-sided against the reader) and, for each red flag, a suggested fairer wording to ask for (a suggestion, not legal advice).
+- Compare two versions: the changes are found in the browser and only the changed parts go to the AI, which explains the ones that matter and who each favors.
+- Optional Maine lease checklist with each item linked to its Maine statute (14 M.R.S.).
 - Share the red flags as text or an image; optional past-checks history kept on the device.
 - Uses the visitor's own Google Gemini key. Not legal advice.
 

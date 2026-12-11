@@ -3,8 +3,12 @@ import {
   DEFAULT_MODEL, MAX_PHOTOS, MAX_TEXT_CHARS, SEVERITY_LABELS,
   checkPdf, cleanModelId, countFlags, buildCopyText, buildFlagsShareText, formatBytes,
   appHomeUrl, pickShareMethod, readSharedText, isImageFile, photoOpenError,
+  GRADE_LABELS, REWRITE_LABEL, FAVORS_LABELS, normalizeCompareResult, buildCompareCopyText, countFavors,
 } from './logic.js';
-import { buildRequestBody, analyzeDocument } from './gemini.js';
+import { buildRequestBody, buildCompareBody, analyzeDocument } from './gemini.js';
+import { compareTexts, diffForPrompt, MAX_COMPARE_CHARS } from './diff.js';
+import { MAINE_LEASE_CHECKLIST, MAINE_NOTE, showMaineChecklist, maineChecklistText } from './maine.js';
+import { applyBy5Cta } from './cta.js';
 import { fileToBase64, shrinkPhoto } from './files.js';
 import { drawFlagsCard, canvasToBlob } from './card.js';
 import * as past from './history.js';
@@ -57,6 +61,13 @@ const el = {
   historyList: $('historyList'), clearHistory: $('clearHistory'), historyMsg: $('historyMsg'),
   installRow: $('installRow'), installBtn: $('installBtn'), iosHint: $('iosHint'),
   reportResult: $('reportResult'), by5Result: $('by5Result'),
+  gradeBox: $('gradeBox'), gradeLetter: $('gradeLetter'), gradeLabel: $('gradeLabel'), gradeReason: $('gradeReason'),
+  maineRow: $('maineRow'), maineToggle: $('maineToggle'), maineBox: $('maineBox'), maineList: $('maineList'),
+  maineNote: $('maineNote'), maineCopy: $('maineCopy'),
+  compareA: $('compareA'), compareB: $('compareB'), compareAFile: $('compareAFile'), compareBFile: $('compareBFile'),
+  compareCount: $('compareCount'), compareResults: $('compareResults'), compareCounts: $('compareCounts'),
+  compareSummary: $('compareSummary'), compareChanges: $('compareChanges'), compareQuestions: $('compareQuestions'),
+  compareDiff: $('compareDiff'), compareCopy: $('compareCopy'), compareMsg: $('compareMsg'), reportCompare: $('reportCompare'),
 };
 
 // Play AI content policy: "Report this result" opens an email draft. It never includes the
@@ -65,6 +76,8 @@ const REPORT_HREF = reportMailto('What Am I Signing?');
 el.reportResult.href = REPORT_HREF;
 // One short BY5 line under the results, for contractors. Its link says only which tool and spot.
 el.by5Result.href = by5SignupLink('what-am-i-signing', 'result');
+applyBy5Cta($('by5-cta-text'), CONFIG);
+el.reportCompare.href = REPORT_HREF;
 
 const state = {
   photos: [], // { file, url }
@@ -74,6 +87,7 @@ const state = {
   cardUrl: '',
   cardJob: 0,
   controller: null,
+  compare: null, // { result, diff, meta }
 };
 
 // ---------- storage (key + model; history lives in history.js) ----------
@@ -243,8 +257,69 @@ function li(text) {
   return n;
 }
 
+function renderGrade(fairness) {
+  const g = fairness && fairness.grade;
+  el.gradeBox.hidden = !g;
+  el.gradeBox.className = g ? `grade-box grade-${g}` : 'grade-box';
+  el.gradeLetter.textContent = g || '';
+  el.gradeLabel.textContent = g ? `${g}, ${GRADE_LABELS[g]}` : '';
+  el.gradeReason.textContent = (g && fairness.reason) || '';
+}
+
+function rewriteBox(text) {
+  const box = document.createElement('div');
+  box.className = 'rewrite';
+  const label = document.createElement('p');
+  label.className = 'rewrite-label';
+  label.textContent = REWRITE_LABEL;
+  const p = document.createElement('p');
+  p.textContent = text;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = 'Copy wording';
+  btn.addEventListener('click', () => {
+    copyString(text, 'Copied the suggested wording.', 'rewrite');
+    track('feature_used', { feature: 'rewrite_copied' });
+  });
+  box.append(label, p, btn);
+  return box;
+}
+
+function renderMaine(meta) {
+  const on = showMaineChecklist(meta || {});
+  el.maineBox.hidden = !on;
+  if (!on) return;
+  el.maineList.replaceChildren();
+  MAINE_LEASE_CHECKLIST.forEach((item) => {
+    const row = document.createElement('li');
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    const span = document.createElement('span');
+    span.textContent = item.check;
+    const cite = document.createElement('a');
+    cite.className = 'cite';
+    cite.href = item.url;
+    cite.target = '_blank';
+    cite.rel = 'noopener noreferrer';
+    cite.textContent = item.cite;
+    span.append(cite);
+    label.append(box, span);
+    row.append(label);
+    el.maineList.append(row);
+  });
+  el.maineNote.textContent = MAINE_NOTE;
+}
+
+function updateMaineRow() {
+  el.maineRow.hidden = el.docType.value !== 'lease' || currentMode() === 'compare';
+}
+
 function renderResults(r) {
+  el.compareResults.hidden = true;
+  renderGrade(r.fairness);
   el.summary.textContent = r.summary;
+  renderMaine(state.meta);
 
   const c = countFlags(r.red_flags);
   el.flagCounts.textContent = r.red_flags.length
@@ -278,6 +353,7 @@ function renderResults(r) {
         p.textContent = f.why;
         item.append(p);
       }
+      if (f.ask_instead) item.append(rewriteBox(f.ask_instead));
       el.flags.append(item);
     }
   }
@@ -424,10 +500,14 @@ function shareNow(data, flags) {
   });
 }
 
-async function copyString(text, okMsg, what = 'text') {
+function copyString(text, okMsg, what = 'text') {
+  return copyStringTo(el.shareMsg, text, okMsg, what);
+}
+
+async function copyStringTo(msgEl, text, okMsg, what = 'text') {
   try {
     await navigator.clipboard.writeText(text);
-    el.shareMsg.textContent = okMsg;
+    msgEl.textContent = okMsg;
     trackShare('copied', { what });
   } catch {
     // Fallback for browsers without clipboard access
@@ -441,7 +521,7 @@ async function copyString(text, okMsg, what = 'text') {
     let ok = false;
     try { ok = document.execCommand('copy'); } catch { ok = false; }
     ta.remove();
-    el.shareMsg.textContent = ok ? okMsg : 'Could not copy. Your browser blocked it.';
+    msgEl.textContent = ok ? okMsg : 'Could not copy. Your browser blocked it.';
     if (ok) trackShare('copied', { what });
   }
 }
@@ -545,6 +625,133 @@ function initHistory() {
   });
 }
 
+// ---------- compare two versions ----------
+function updateCompareCount() {
+  const a = el.compareA.value.length;
+  const b = el.compareB.value.length;
+  const tooLong = a > MAX_COMPARE_CHARS || b > MAX_COMPARE_CHARS;
+  el.compareCount.textContent = a || b
+    ? `Version A: ${a.toLocaleString()} characters, version B: ${b.toLocaleString()}.${tooLong ? ' One is too long, please trim it.' : ''}`
+    : '';
+}
+
+async function loadTextFile(input, target) {
+  const f = input.files[0];
+  input.value = '';
+  if (!f) return;
+  hideError();
+  if (/\.pdf$/i.test(f.name || '') || f.type === 'application/pdf') {
+    showError('A PDF can\'t be read here. Open it, select all the text, copy it and paste it in the box.');
+    return;
+  }
+  if (f.size > MAX_COMPARE_CHARS * 4) { showError('That file is too big. Paste only the sections that matter.'); return; }
+  try {
+    target.value = (await f.text()).slice(0, MAX_COMPARE_CHARS);
+    updateCompareCount();
+  } catch {
+    showError('Could not read that file. Copy the text and paste it in the box instead.');
+  }
+}
+
+function diffItem(change) {
+  const item = document.createElement('li');
+  const kind = document.createElement('span');
+  kind.className = 'diff-kind';
+  kind.textContent = change.kind;
+  item.append(kind);
+  const words = change.words || (change.kind === 'added'
+    ? [{ type: 'add', text: change.after }]
+    : [{ type: 'del', text: change.before }]);
+  for (const w of words) {
+    const node = document.createElement(w.type === 'add' ? 'ins' : w.type === 'del' ? 'del' : 'span');
+    node.textContent = w.text;
+    item.append(node);
+  }
+  return item;
+}
+
+function renderCompare(result, diff) {
+  el.results.hidden = true;
+  const fav = countFavors(result.changes);
+  const c = diff.counts;
+  el.compareCounts.textContent = `In your browser: ${c.changed} changed, ${c.added} added, ${c.removed} removed. `
+    + `The AI flagged ${result.changes.length} that matter: ${fav.you} better for you, ${fav.other_side} better for the other side.`;
+  el.compareSummary.textContent = result.summary;
+  el.compareChanges.replaceChildren();
+  if (!result.changes.length) el.compareChanges.append(li('No important changes found. Still read both versions before you sign.'));
+  for (const ch of result.changes) {
+    const item = document.createElement('li');
+    item.className = `flag sev-${ch.severity}`;
+    const head = document.createElement('div');
+    head.className = 'flag-head';
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.textContent = SEVERITY_LABELS[ch.severity];
+    const title = document.createElement('strong');
+    title.textContent = ch.title || 'Change';
+    const favEl = document.createElement('span');
+    favEl.className = `favors favors-${ch.favors}`;
+    favEl.textContent = `${FAVORS_LABELS[ch.favors]} · ${ch.kind}`;
+    head.append(badge, title, favEl);
+    item.append(head);
+    if (ch.detail) {
+      const p = document.createElement('p');
+      p.textContent = ch.detail;
+      item.append(p);
+    }
+    el.compareChanges.append(item);
+  }
+  el.compareQuestions.replaceChildren();
+  if (!result.questions.length) el.compareQuestions.append(li('No questions were suggested.'));
+  for (const q of result.questions) el.compareQuestions.append(li(q));
+  el.compareDiff.replaceChildren(...diff.changes.map(diffItem));
+  el.compareMsg.textContent = '';
+  el.compareResults.hidden = false;
+  el.compareResults.focus();
+  el.compareResults.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function runCompare(apiKey) {
+  const a = el.compareA.value.trim();
+  const b = el.compareB.value.trim();
+  if (!a || !b) throw new Error('Paste both versions first: the older one in A and the newer one in B.');
+  if (a.length > MAX_COMPARE_CHARS || b.length > MAX_COMPARE_CHARS) throw new Error('One of the versions is too long. Paste only the sections that matter.');
+  setBusy(true, 'Finding what changed...');
+  const diff = compareTexts(a, b);
+  if (!diff.changes.length) throw new Error('The two versions look the same (spacing aside), so there is nothing to compare.');
+  const packed = diffForPrompt(diff.changes);
+  const meta = { docType: el.docType.value, role: el.role.value };
+  setBusy(true, `Found ${diff.changes.length} change${diff.changes.length === 1 ? '' : 's'}. Asking the AI what they mean...`);
+  const result = await analyzeDocument({
+    apiKey,
+    model: cleanModelId(el.model.value) || DEFAULT_MODEL,
+    body: buildCompareBody({ ...meta, diffText: packed.text, truncated: packed.truncated }),
+    signal: state.controller.signal,
+    normalize: normalizeCompareResult,
+  });
+  state.compare = { result, diff, meta };
+  state.result = null;
+  renderCompare(result, diff);
+  setBusy(false, packed.truncated
+    ? `Done. There were many changes, so the AI saw the first ${packed.included}. Every change is listed under "Show every change".`
+    : 'Done. Results are below.');
+  afterCompare(result, diff, meta);
+}
+
+// Stats get counts only. The webhook gets the AI's titles and who each change favors, never document text.
+function afterCompare(result, diff, meta) {
+  const fav = countFavors(result.changes);
+  trackResult({ kind: 'compare', doc_type: meta.docType, input: 'compare', flags: countBucket(result.changes.length) });
+  sendToWebhook({
+    type: 'compare',
+    doc_type: meta.docType,
+    role: meta.role,
+    counts: { ...diff.counts },
+    changes: result.changes.map((c) => ({ kind: c.kind, severity: c.severity, favors: c.favors, title: String(c.title || '') })),
+  });
+  postEmbedResult({ kind: 'compare', doc_type: meta.docType, changes: Math.min(result.changes.length, 100), better_for_you: Math.min(fav.you, 100), better_for_them: Math.min(fav.other_side, 100) });
+}
+
 // ---------- check ----------
 async function gatherInput() {
   const mode = currentMode();
@@ -586,6 +793,7 @@ async function onSubmit(ev) {
   state.controller = new AbortController();
   const timer = setTimeout(() => state.controller && state.controller.abort(), TIMEOUT_MS);
   try {
+    if (currentMode() === 'compare') { await runCompare(apiKey); return; }
     const input = await gatherInput();
     setBusy(true, 'Reading your document... this can take up to a minute.');
     const body = buildRequestBody(input);
@@ -596,7 +804,7 @@ async function onSubmit(ev) {
       signal: state.controller.signal,
     });
     state.result = result;
-    state.meta = { docType: input.docType, role: input.role };
+    state.meta = { docType: input.docType, role: input.role, maine: el.maineToggle.checked && input.docType === 'lease' };
     renderResults(result);
     prepareCard();
     past.recordCheck(storage, result, state.meta);
@@ -605,7 +813,7 @@ async function onSubmit(ev) {
     afterCheck(result, state.meta);
   } catch (e) {
     setBusy(false, '');
-    track('result_failed', { kind: 'check', error: errorCategory(e) });
+    track('result_failed', { kind: currentMode() === 'compare' ? 'compare' : 'check', error: errorCategory(e) });
     showError(e && e.message ? e.message : 'Something went wrong. Please try again.');
     if (e && e.kind === 'key') el.settings.open = true;
   } finally {
@@ -619,15 +827,17 @@ async function onSubmit(ev) {
 function afterCheck(result, meta) {
   const counts = countFlags(result.red_flags);
   const flags = Array.isArray(result.red_flags) ? result.red_flags : [];
-  trackResult({ kind: 'check', doc_type: meta.docType, input: currentMode(), flags: countBucket(flags.length), high: Math.min(counts.high || 0, 100) });
+  trackResult({ kind: 'check', doc_type: meta.docType, input: currentMode(), flags: countBucket(flags.length), high: Math.min(counts.high || 0, 100), grade: (result.fairness && result.fairness.grade) || 'none' });
+  if (meta.maine) track('feature_used', { feature: 'maine_lease_checklist' });
   sendToWebhook({
     type: 'check',
     doc_type: meta.docType,
     role: meta.role,
+    fairness_grade: (result.fairness && result.fairness.grade) || null,
     summary: String(result.summary || ''),
     red_flags: flags.map((f) => ({ severity: f.severity, title: String(f.title || ''), why: String(f.why || '') })),
   });
-  postEmbedResult({ kind: 'check', doc_type: meta.docType, high: Math.min(counts.high || 0, 100), medium: Math.min(counts.medium || 0, 100), low: Math.min(counts.low || 0, 100) });
+  postEmbedResult({ kind: 'check', doc_type: meta.docType, grade: (result.fairness && result.fairness.grade) || 'none', high: Math.min(counts.high || 0, 100), medium: Math.min(counts.medium || 0, 100), low: Math.min(counts.low || 0, 100) });
 }
 
 function clearAll() {
@@ -640,10 +850,18 @@ function clearAll() {
   renderThumbs();
   state.result = null;
   state.meta = null;
+  state.compare = null;
   resetCard();
   el.results.hidden = true;
-  for (const n of [el.summary, el.flagCounts]) n.textContent = '';
-  for (const n of [el.flags, el.terms, el.questions, el.missing, el.normal]) n.replaceChildren();
+  el.compareResults.hidden = true;
+  el.compareA.value = '';
+  el.compareB.value = '';
+  updateCompareCount();
+  el.maineToggle.checked = false;
+  renderGrade(null);
+  el.maineBox.hidden = true;
+  for (const n of [el.summary, el.flagCounts, el.compareSummary, el.compareCounts]) n.textContent = '';
+  for (const n of [el.flags, el.terms, el.questions, el.missing, el.normal, el.compareChanges, el.compareQuestions, el.compareDiff, el.maineList]) n.replaceChildren();
   el.docType.selectedIndex = 0;
   el.role.selectedIndex = 0;
   setMode('text');
@@ -705,7 +923,18 @@ showMode();
 takeSharedText();
 setupExtras({ hasKey: () => Boolean(load(KEY_STORE)), openSettings: () => { el.settings.open = true; el.apiKey.focus(); } });
 setupEmbed({ app: CONFIG.app, onLoaded: () => track('embed_loaded') });
-for (const r of el.form.querySelectorAll('input[name="mode"]')) r.addEventListener('change', () => { hideError(); showMode(); });
+for (const r of el.form.querySelectorAll('input[name="mode"]')) r.addEventListener('change', () => { hideError(); showMode(); updateMaineRow(); });
+el.docType.addEventListener('change', updateMaineRow);
+updateMaineRow();
+el.compareA.addEventListener('input', updateCompareCount);
+el.compareB.addEventListener('input', updateCompareCount);
+el.compareAFile.addEventListener('change', () => loadTextFile(el.compareAFile, el.compareA));
+el.compareBFile.addEventListener('change', () => loadTextFile(el.compareBFile, el.compareB));
+el.compareCopy.addEventListener('click', () => {
+  if (!state.compare) return;
+  copyStringTo(el.compareMsg, buildCompareCopyText(state.compare.result, state.compare.meta), 'Copied. You can paste it anywhere.', 'compare');
+});
+el.maineCopy.addEventListener('click', () => copyString(maineChecklistText(), 'Copied the Maine checklist.', 'maine'));
 el.docText.addEventListener('input', updateCharCount);
 el.pdfFile.addEventListener('change', onFilePicked);
 el.photoFiles.addEventListener('change', addPhotos);

@@ -4,12 +4,30 @@ Paste, upload or photograph a lease, quote, service agreement or contract and ge
 
 - a one-paragraph plain-language summary
 - a key terms table (money, dates, length, cancellation, renewal, deposits, fees, penalties)
-- red flags rated high / medium / low, each with the exact words from the document and why it matters
+- a **fairness grade** (A = balanced to F = very one-sided against you) with a one-line reason
+- red flags rated high / medium / low, each with the exact words from the document, why it matters, and
+  an **"Ask for this instead"** fairer wording you can copy (clearly labelled a suggestion, not legal advice)
 - questions to ask before you sign
 - what is missing or unclear, and what looks normal
 - a one-tap **Share** of the red flags (image where your phone supports it, text otherwise), plus a copy-as-text button
 
+- **Compare two versions**: paste (or open as .txt) the old and new versions. A plain-JavaScript diff
+  (`js/diff.js`, line/sentence then word level) finds the changes in your browser, and only the changed
+  pieces are sent to Gemini, which lists the changes that matter and who each one favors. Every change is
+  also shown word for word.
+- **Maine lease checklist**: an optional "Lease in Maine?" switch adds a fixed checklist (`js/maine.js`,
+  not AI output) of Maine rules to check, each citing its statute on legislature.maine.gov: security
+  deposit cap and return deadline (14 M.R.S. §§6032-6036, 6038), late fees (§6028), landlord entry
+  (§6025), application fees (§6030-H) and tenancy-at-will notice (§6002). Checked December 2026; laws
+  change, so re-read each linked section before relying on or updating it.
+
 Made for renters, homeowners and small business owners. Free, and it runs entirely in your browser.
+
+The webhook, embed messages and usage stats never carry document text: no quotes, no suggested wording,
+no diff text. A comparison's webhook gets only change titles, kinds, importance and who they favor.
+
+The BY5 line under results reads its words from `by5CtaText` in `js/config.js` (applied by `js/cta.js`).
+BY5 does not include this tool inside its app yet, so it must not say "Get this free in BY5" until it does.
 
 ## Install on your phone
 

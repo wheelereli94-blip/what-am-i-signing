@@ -40,7 +40,7 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "What Am I Signing?",
-    "description": "Free web and Android app that reads a lease, quote or contract you paste, upload as a PDF or photograph, and gives a plain-language summary, key terms, red flags with quotes, and questions to ask before signing. Uses your own Google Gemini key. Not legal advice.",
+    "description": "Free web and Android app that reads a lease, quote or contract you paste, upload as a PDF or photograph, and gives a plain-language summary, key terms, a fairness grade, red flags with quotes and suggested fairer wording, and questions to ask before signing. Can also compare two versions and add a Maine lease checklist. Uses your own Google Gemini key. Not legal advice.",
     "url": "https://wheelereli94-blip.github.io/what-am-i-signing/",
     "applicationCategory": "UtilitiesApplication",
     "operatingSystem": "Web, Android",
@@ -165,6 +165,7 @@
           <label><input type="radio" name="mode" value="text" checked> Paste text</label>
           <label><input type="radio" name="mode" value="pdf"> Upload file</label>
           <label><input type="radio" name="mode" value="photos"> Photos</label>
+          <label><input type="radio" name="mode" value="compare"> Compare two versions</label>
         </div>
 
         <div class="panel" data-mode="text">
@@ -184,6 +185,17 @@
           <input id="photoFiles" type="file" accept="image/*,.heic,.heif" multiple>
           <p class="small">Tip: flat page, good light, whole page in the frame. Add pages in order.</p>
           <ul class="thumbs" id="thumbs" aria-label="Photos added"></ul>
+        </div>
+
+        <div class="panel" data-mode="compare" hidden>
+          <p class="small">Got a new draft? Paste the old version and the new one. The app finds what changed right here in your browser, then sends <strong>only the changed parts</strong> (not either whole document) to the AI to explain what they mean for you.</p>
+          <label for="compareA">Version A (older)</label>
+          <textarea id="compareA" rows="7" placeholder="Paste the older version..."></textarea>
+          <label class="small file-line">or open a text file: <input id="compareAFile" type="file" accept=".txt,.md,.text,text/plain"></label>
+          <label for="compareB">Version B (newer)</label>
+          <textarea id="compareB" rows="7" placeholder="Paste the newer version..."></textarea>
+          <label class="small file-line">or open a text file: <input id="compareBFile" type="file" accept=".txt,.md,.text,text/plain"></label>
+          <p class="small">PDF? Open it, select all the text, copy it and paste it here. <span id="compareCount" aria-live="polite"></span></p>
         </div>
       </fieldset>
 
@@ -209,6 +221,7 @@
           <option value="member">Member / subscriber</option>
           <option value="other">Other</option>
         </select>
+        <label class="toggle" id="maineRow"><input type="checkbox" id="maineToggle"> Lease in Maine? Add a checklist of things to check against Maine law</label>
       </fieldset>
 
       <div class="row actions">
@@ -225,8 +238,25 @@
       <h2 id="resultsTitle">What this document says</h2>
       <p class="notice" role="note"><strong>This is not legal advice.</strong> For anything important, talk to a lawyer. The AI can miss things or get them wrong, so check the quotes against your document.</p>
 
+      <div id="gradeBox" class="grade-box" hidden>
+        <span id="gradeLetter" class="grade-letter" aria-hidden="true"></span>
+        <div>
+          <p class="grade-title">Fairness grade: <strong id="gradeLabel"></strong></p>
+          <p id="gradeReason" class="small"></p>
+          <p class="small">How one-sided the AI thinks this is against you, from A (balanced) to F (very one-sided). A rough guide, not legal advice.</p>
+        </div>
+      </div>
+
       <h3>Summary</h3>
       <p id="summary"></p>
+
+      <section id="maineBox" class="maine" hidden aria-labelledby="maineTitle">
+        <h3 id="maineTitle">Maine lease checklist</h3>
+        <p class="small">Check your lease against these Maine rules. Each one links to the law it comes from. This list is built into the app, not written by the AI.</p>
+        <ul id="maineList" class="checklist"></ul>
+        <p class="small" id="maineNote"></p>
+        <div class="row"><button type="button" id="maineCopy">Copy checklist</button></div>
+      </section>
 
       <h3>Watch out for this</h3>
       <p class="small" id="flagCounts"></p>
@@ -269,10 +299,31 @@
       <ul id="normal"></ul>
 
       <p class="report-row"><a id="reportResult" class="report-link" href="mailto:info@by5.app">Report this result</a> <span class="small">if the AI wrote something offensive or harmful. It opens an email with no document text.</span></p>
-      <p class="small by5-line">Contractor? BY5 lets you send quotes and contracts clients sign online. <a id="by5Result" href="https://by5.app/register?plan=free&amp;utm_source=what-am-i-signing&amp;utm_medium=free-app&amp;utm_campaign=free-tools&amp;utm_content=result" target="_blank" rel="noopener">Free to start</a>.</p>
+      <p class="small by5-line"><span id="by5-cta-text">Contractor or run a service business? BY5 is free to start: scheduling, quotes, invoices and more.</span> <a id="by5Result" href="https://by5.app/register?plan=free&amp;utm_source=what-am-i-signing&amp;utm_medium=free-app&amp;utm_campaign=free-tools&amp;utm_content=result" target="_blank" rel="noopener">Try BY5 free</a></p>
       <!-- Sponsor slot: empty and hidden. To use it later, put a sponsor card or ad unit inside and set
            ads.enabled to true in js/config.js (update privacy.html and Play Data safety first). -->
       <aside id="sponsor-slot" class="sponsor-slot" data-slot="below-results" aria-label="Sponsored" hidden></aside>
+    </section>
+    <section id="compareResults" hidden aria-labelledby="compareTitle" tabindex="-1">
+      <h2 id="compareTitle">What changed</h2>
+      <p class="notice" role="note"><strong>This is not legal advice.</strong> The AI saw only the changed parts. Check each change against both versions.</p>
+      <p class="small" id="compareCounts"></p>
+      <h3>Summary</h3>
+      <p id="compareSummary"></p>
+      <h3>Changes that matter</h3>
+      <ol id="compareChanges" class="flags"></ol>
+      <h3>Questions to ask</h3>
+      <ol id="compareQuestions"></ol>
+      <details class="diff-details">
+        <summary>Show every change, word for word</summary>
+        <p class="small">Red with a line through it was taken out. Green was added. Worked out in your browser.</p>
+        <ol id="compareDiff" class="diff-list"></ol>
+      </details>
+      <div class="row">
+        <button type="button" id="compareCopy">Copy as text</button>
+      </div>
+      <p class="small" id="compareMsg" role="status" aria-live="polite"></p>
+      <p class="report-row"><a id="reportCompare" class="report-link" href="mailto:info@by5.app">Report this result</a> <span class="small">if the AI wrote something offensive or harmful. It opens an email with no document text.</span></p>
     </section>
     <section class="about-tool" id="about" data-chrome aria-labelledby="about-title">
       <h2 id="about-title">What this does</h2>

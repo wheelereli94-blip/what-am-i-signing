@@ -16,18 +16,25 @@ What Am I Signing?
 Plain-language check of a lease, quote or contract before you sign it.
 ```
 
-## Full description (1990/4000)
+## Full description (2680/4000)
 
 ```
 Before you sign a lease, quote, service agreement or contract, get the plain-language version. Paste the text, upload a PDF or take photos of the pages, and What Am I Signing? gives you:
 
 - A one-paragraph summary in plain words.
 - A key terms table: money, dates, length, cancellation, renewal, deposits, fees and penalties.
-- Red flags rated high, medium or low, each with the exact words from the document and why it matters.
+- A fairness grade from A (balanced) to F (very one-sided against you), with a one-line reason.
+- Red flags rated high, medium or low, each with the exact words from the document, why it matters, and a suggested fairer wording you can ask for (a suggestion, not legal advice).
 - Questions to ask before you sign.
 - What's missing or unclear, and what looks normal.
 
 Made for renters, homeowners and small business owners. Pick the kind of document and who you are (tenant, customer, contractor and more) for a check that fits your side of the deal.
+
+COMPARE TWO VERSIONS
+Got a new draft? Paste the old and new versions. The app finds every change on your phone, then sends only the changed parts to the AI, which explains the changes that matter and whether each one is better for you or for the other side.
+
+MAINE LEASE CHECKLIST
+Renting in Maine? Turn on the checklist to check your lease against Maine rules on security deposits, late fees, landlord entry, application fees and notice, each linked to the statute it comes from. Laws change, so check the source.
 
 SHARE THE RED FLAGS
 Share the red flags as an image or text with a partner, landlord or lawyer, or copy the results as text. Shared results list red flag titles and short explanations, never your document's text.

@@ -29,6 +29,35 @@ export const TERM_CATEGORIES = [
   'deposits', 'fees', 'penalties', 'other',
 ];
 
+// Overall "how one-sided is this" grade, from the reader's side. A = balanced, F = very one-sided against them.
+export const GRADES = ['A', 'B', 'C', 'D', 'F'];
+export const GRADE_LABELS = {
+  A: 'Balanced',
+  B: 'Mostly fair',
+  C: 'Leans against you',
+  D: 'One-sided against you',
+  F: 'Very one-sided against you',
+};
+
+/** "b+", " B ", 4 or "4" -> "B". Anything else -> '' (no grade shown). 1-5 maps 5=A, 4=B, 3=C, 2=D, 1=F. */
+export function normalizeGrade(g) {
+  if (typeof g === 'number' || (typeof g === 'string' && /^\s*[1-5]\s*$/.test(g))) {
+    const n = Number(g);
+    return Number.isInteger(n) && n >= 1 && n <= 5 ? ['F', 'D', 'C', 'B', 'A'][n - 1] : '';
+  }
+  if (typeof g !== 'string') return '';
+  const m = g.trim().toUpperCase().match(/^([A-F])[+-]?$/);
+  if (!m) return '';
+  return m[1] === 'E' ? '' : m[1];
+}
+
+/** { grade, reason } from the model's fairness object. grade is '' when missing or invalid. */
+export function normalizeFairness(raw) {
+  const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const grade = normalizeGrade(o.grade);
+  return { grade, reason: grade ? str(o.reason, 300) : '' };
+}
+
 export const PDF_MAX_BYTES = 14 * 1024 * 1024; // keeps the request under Gemini's ~20 MB inline limit
 export const MAX_PHOTOS = 6;
 export const MAX_TEXT_CHARS = 300000;
@@ -102,10 +131,13 @@ export function normalizeResult(raw) {
         title: str(o.title, 200),
         quote: str(o.quote),
         why: str(o.why),
+        // A fairer wording the reader could ask for. A suggestion only, not legal advice.
+        ask_instead: str(o.ask_instead, 600),
       };
     })
     .filter((f) => f.title || f.why);
   return {
+    fairness: normalizeFairness(r.fairness),
     summary: str(r.summary, 4000) || 'No summary was given.',
     key_terms: keyTerms,
     red_flags: sortFlags(flags),
@@ -113,6 +145,63 @@ export function normalizeResult(raw) {
     missing_or_unclear: strList(r.missing_or_unclear),
     looks_normal: strList(r.looks_normal),
   };
+}
+
+// ---------- compare two versions ----------
+
+export const CHANGE_KINDS = ['added', 'removed', 'changed'];
+export const FAVORS = ['you', 'other_side', 'neutral', 'unclear'];
+export const FAVORS_LABELS = { you: 'Better for you', other_side: 'Better for the other side', neutral: 'Neutral', unclear: 'Unclear' };
+
+/** Make sure a compare answer has every field with the right type. */
+export function normalizeCompareResult(raw) {
+  const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const changes = arr(r.changes)
+    .map((c) => {
+      const o = c && typeof c === 'object' ? c : {};
+      const kind = str(o.kind).toLowerCase();
+      const favors = str(o.favors).toLowerCase().replace(/[\s-]+/g, '_');
+      return {
+        kind: CHANGE_KINDS.includes(kind) ? kind : 'changed',
+        title: str(o.title, 200),
+        detail: str(o.detail),
+        favors: FAVORS.includes(favors) ? favors : 'unclear',
+        severity: normalizeSeverity(o.severity),
+      };
+    })
+    .filter((c) => c.title || c.detail);
+  return {
+    summary: str(r.summary, 4000) || 'No summary was given.',
+    changes: sortFlags(changes),
+    questions: strList(r.questions),
+  };
+}
+
+/** Count changes by who they favor. */
+export function countFavors(changes) {
+  const c = { you: 0, other_side: 0, neutral: 0, unclear: 0 };
+  for (const x of arr(changes)) c[FAVORS.includes(x && x.favors) ? x.favors : 'unclear']++;
+  return c;
+}
+
+/** Plain-text version of a comparison, for the Copy button. */
+export function buildCompareCopyText(result, meta = {}) {
+  const r = normalizeCompareResult(result);
+  const out = ['WHAT AM I SIGNING? - what changed between two versions'];
+  const roleLabel = ROLES[meta.role] || '';
+  if (roleLabel) out.push(`I am the: ${roleLabel}`);
+  out.push(NOT_LEGAL_ADVICE, '', 'SUMMARY', r.summary, '', 'CHANGES THAT MATTER');
+  if (!r.changes.length) out.push('No important changes found.');
+  r.changes.forEach((c, i) => {
+    out.push(`${i + 1}. [${SEVERITY_LABELS[c.severity]}] [${FAVORS_LABELS[c.favors]}] ${c.title} (${c.kind})`);
+    if (c.detail) out.push(`   ${c.detail}`);
+  });
+  if (r.questions.length) {
+    out.push('', 'QUESTIONS TO ASK');
+    r.questions.forEach((q, i) => out.push(`${i + 1}. ${q}`));
+  }
+  out.push('', CREDIT_LINE);
+  return out.join('\n');
 }
 
 /** High first, then medium, then low. Keeps the model's order within a level. */
@@ -134,6 +223,7 @@ export function countFlags(flags) {
 }
 
 export const NOT_LEGAL_ADVICE = 'This is not legal advice. For anything important, talk to a lawyer.';
+export const REWRITE_LABEL = 'Ask for this instead (a suggestion, not legal advice)';
 export const CREDIT_LINE = 'Checked free with What Am I Signing?';
 
 /** Plain-text version of the full result, for the Copy button. */
@@ -147,6 +237,9 @@ export function buildCopyText(result, meta = {}) {
     out.push([docLabel && `Type: ${docLabel}`, roleLabel && `I am the: ${roleLabel}`].filter(Boolean).join(' | '));
   }
   out.push(NOT_LEGAL_ADVICE, '');
+  if (r.fairness.grade) {
+    out.push(`FAIRNESS GRADE: ${r.fairness.grade} (${GRADE_LABELS[r.fairness.grade]})${r.fairness.reason ? ` - ${r.fairness.reason}` : ''}`, '');
+  }
   out.push('SUMMARY', r.summary, '');
 
   out.push('WATCH OUT FOR THIS');
@@ -155,6 +248,7 @@ export function buildCopyText(result, meta = {}) {
     out.push(`${i + 1}. [${SEVERITY_LABELS[f.severity]}] ${f.title}`);
     if (f.quote) out.push(`   Says: "${f.quote}"`);
     if (f.why) out.push(`   Why it matters: ${f.why}`);
+    if (f.ask_instead) out.push(`   ${REWRITE_LABEL}: ${f.ask_instead}`);
   });
   out.push('');
 

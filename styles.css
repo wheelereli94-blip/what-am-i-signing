@@ -440,3 +440,37 @@ dialog.onboard li { margin-bottom: 6px; }
 .embed-doc { max-width: 760px; margin: 0 auto; padding: 16px; line-height: 1.55; }
 .embed-doc pre { overflow-x: auto; padding: 12px; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); white-space: pre-wrap; word-break: break-word; font-size: 0.85rem; }
 .embed-doc code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+/* Fairness grade */
+.grade-box { display: flex; gap: 14px; align-items: flex-start; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin: 0 0 14px; background: var(--soft); }
+.grade-box p { margin: 0 0 4px; }
+.grade-letter { flex: none; width: 56px; height: 56px; border-radius: 12px; display: grid; place-items: center; font-size: 2rem; font-weight: 800; color: var(--badge-ink); background: var(--muted); }
+.grade-A .grade-letter, .grade-B .grade-letter { background: var(--low); }
+.grade-C .grade-letter { background: var(--medium); }
+.grade-D .grade-letter, .grade-F .grade-letter { background: var(--high); }
+.grade-title { font-size: 1.05rem; }
+
+/* Suggested rewrite under a red flag */
+.rewrite { margin: 10px 0 0; padding: 8px 10px; border: 1px dashed var(--field-line); border-radius: 8px; background: var(--quote-bg); }
+.rewrite-label { font-size: 0.8rem; font-weight: 700; color: var(--muted); margin: 0 0 4px; }
+.rewrite button { margin-top: 6px; }
+
+/* Maine checklist */
+.maine { border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 14px 12px; margin: 0 0 14px; }
+.checklist { list-style: none; padding: 0; margin: 0; }
+.checklist li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.checklist label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.checklist input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--btn); }
+.checklist .cite { display: block; font-size: 0.85rem; }
+
+/* Compare two versions */
+.file-line { display: block; margin: 4px 0 12px; }
+#compareResults { border-top: 2px solid var(--line); padding-top: 18px; margin-top: 10px; outline: none; }
+.favors { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+.favors-you { color: var(--low); }
+.favors-other_side { color: var(--high); }
+.diff-list { padding-left: 1.4em; }
+.diff-list li { margin: 0 0 10px; overflow-wrap: anywhere; }
+.diff-list del { background: var(--high-bg); color: var(--high); }
+.diff-list ins { background: var(--low-bg); color: var(--low); text-decoration: none; }
+.diff-kind { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--muted); display: block; }
