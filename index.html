@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What Am I Signing? Plain-language check of a lease, quote or contract</title>
+  <meta name="description" content="Paste, upload or photograph a lease, quote or contract. Get a plain-language summary, red flags and questions to ask before you sign. Free.">
+  <meta name="theme-color" content="#1a5fb4">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the form</a>
+  <header class="top">
+    <h1>What Am I Signing?</h1>
+    <p class="tagline">Paste, upload or snap a photo of a lease, quote or contract. Get the plain-English version, red flags, and questions to ask before you sign.</p>
+    <p class="notice" role="note"><strong>This is not legal advice.</strong> For anything important, talk to a lawyer.</p>
+  </header>
+
+  <main id="main">
+    <details class="settings" id="settings">
+      <summary><span id="keyStatus">Settings: add your free API key</span></summary>
+      <div class="settings-body">
+        <p>This app uses Google's Gemini AI with <strong>your own</strong> key. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get a free key</a> (takes a minute), then paste it here.</p>
+        <p class="small warn">On the free tier, Google may use what you send to improve its products. Don't send private documents you're not okay with sharing.</p>
+        <label for="apiKey">Your Gemini API key</label>
+        <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key">
+        <label for="model">AI model</label>
+        <input id="model" type="text" autocomplete="off" spellcheck="false" autocapitalize="off">
+        <p class="small">Leave as is unless you know you want a different model.</p>
+        <div class="row">
+          <button type="button" id="saveSettings" class="primary">Save</button>
+          <button type="button" id="forgetKey">Forget my key</button>
+          <button type="button" id="resetModel">Reset model</button>
+        </div>
+        <p class="small" id="settingsMsg" role="status" aria-live="polite"></p>
+        <p class="small">Your key is saved only in this browser. It is sent only to Google, never to us.</p>
+      </div>
+    </details>
+
+    <form id="checkForm" novalidate>
+      <fieldset class="choose">
+        <legend>1. Add your document</legend>
+        <div class="seg">
+          <label><input type="radio" name="mode" value="text" checked> Paste text</label>
+          <label><input type="radio" name="mode" value="pdf"> Upload PDF</label>
+          <label><input type="radio" name="mode" value="photos"> Photos</label>
+        </div>
+
+        <div class="panel" data-mode="text">
+          <label for="docText">Paste the document text</label>
+          <textarea id="docText" rows="10" placeholder="Paste the whole document here..."></textarea>
+          <p class="small" id="charCount" aria-live="polite"></p>
+        </div>
+
+        <div class="panel" data-mode="pdf" hidden>
+          <label for="pdfFile">Choose a PDF (up to 14 MB)</label>
+          <input id="pdfFile" type="file" accept="application/pdf,.pdf">
+          <p class="small" id="pdfInfo" aria-live="polite"></p>
+        </div>
+
+        <div class="panel" data-mode="photos" hidden>
+          <label for="photoFiles">Take or choose photos of the pages (up to 6)</label>
+          <input id="photoFiles" type="file" accept="image/*" multiple>
+          <p class="small">Tip: flat page, good light, whole page in the frame. Add pages in order.</p>
+          <ul class="thumbs" id="thumbs" aria-label="Photos added"></ul>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>2. Tell us a bit</legend>
+        <label for="docType">What kind of document is it?</label>
+        <select id="docType">
+          <option value="lease">Lease or rental agreement</option>
+          <option value="quote">Home service quote</option>
+          <option value="job">Job or contractor agreement</option>
+          <option value="loan">Loan or financing</option>
+          <option value="subscription">Subscription or membership</option>
+          <option value="other">Other</option>
+        </select>
+        <label for="role">I am the...</label>
+        <select id="role">
+          <option value="tenant">Tenant / renter</option>
+          <option value="landlord">Landlord / owner</option>
+          <option value="customer">Customer / homeowner</option>
+          <option value="contractor">Contractor / worker</option>
+          <option value="business">Small business owner</option>
+          <option value="borrower">Borrower</option>
+          <option value="member">Member / subscriber</option>
+          <option value="other">Other</option>
+        </select>
+      </fieldset>
+
+      <div class="row actions">
+        <button type="submit" id="checkBtn" class="primary big">Check this document</button>
+        <button type="button" id="clearBtn">Clear</button>
+      </div>
+      <p class="small">Nothing you check is saved. Only your key and model setting stay in this browser. "Clear" wipes the screen.</p>
+    </form>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <div id="error" class="error" role="alert" hidden></div>
+
+    <section id="results" hidden aria-labelledby="resultsTitle" tabindex="-1">
+      <h2 id="resultsTitle">What this document says</h2>
+      <p class="notice" role="note"><strong>This is not legal advice.</strong> For anything important, talk to a lawyer. The AI can miss things or get them wrong, so check the quotes against your document.</p>
+
+      <h3>Summary</h3>
+      <p id="summary"></p>
+
+      <h3>Watch out for this</h3>
+      <p class="small" id="flagCounts"></p>
+      <ol id="flags" class="flags"></ol>
+
+      <div class="share">
+        <div class="row">
+          <button type="button" id="makeCard">Make a shareable image</button>
+          <button type="button" id="copyText">Copy as text</button>
+        </div>
+        <div id="cardArea" hidden>
+          <img id="cardImg" alt="Image of the red flags list">
+          <div class="row">
+            <button type="button" id="downloadCard" class="primary">Download image</button>
+            <button type="button" id="shareCard" hidden>Share</button>
+          </div>
+        </div>
+        <p class="small" id="shareMsg" role="status" aria-live="polite"></p>
+      </div>
+
+      <h3>Key terms</h3>
+      <div class="table-wrap">
+        <table id="termsTable">
+          <thead><tr><th scope="col">Term</th><th scope="col">What it says</th><th scope="col">Exact words</th></tr></thead>
+          <tbody id="terms"></tbody>
+        </table>
+      </div>
+
+      <h3>Questions to ask before you sign</h3>
+      <ol id="questions"></ol>
+
+      <div id="missingWrap">
+        <h3>Missing or unclear</h3>
+        <ul id="missing"></ul>
+      </div>
+
+      <h3>Things that look normal</h3>
+      <ul id="normal"></ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Free tool. <strong>Not legal advice.</strong> Your document goes from your browser straight to Google's AI using your key.</p>
+    <!-- CREDIT LINE PLACEHOLDER: add a "made by" credit line here later. -->
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

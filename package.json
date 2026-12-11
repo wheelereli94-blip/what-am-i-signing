@@ -1,0 +1,10 @@
+{
+  "name": "what-am-i-signing",
+  "private": true,
+  "description": "Static web app. No dependencies and no build step; this file only marks the .js files as ES modules and gives a test shortcut.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,317 @@
+// Pure logic: no DOM, no network. Safe to import from Node for tests.
+
+export const SEVERITIES = ['high', 'medium', 'low'];
+
+export const SEVERITY_LABELS = { high: 'High', medium: 'Medium', low: 'Low' };
+
+export const DOC_TYPES = {
+  lease: 'Lease or rental agreement',
+  quote: 'Home service quote',
+  job: 'Job or contractor agreement',
+  loan: 'Loan or financing',
+  subscription: 'Subscription or membership',
+  other: 'Other document',
+};
+
+export const ROLES = {
+  tenant: 'Tenant / renter',
+  landlord: 'Landlord / owner',
+  customer: 'Customer / homeowner',
+  contractor: 'Contractor / worker',
+  business: 'Small business owner',
+  borrower: 'Borrower',
+  member: 'Member / subscriber',
+  other: 'Other',
+};
+
+export const TERM_CATEGORIES = [
+  'money', 'dates', 'length', 'cancellation', 'renewal',
+  'deposits', 'fees', 'penalties', 'other',
+];
+
+export const PDF_MAX_BYTES = 14 * 1024 * 1024; // keeps the request under Gemini's ~20 MB inline limit
+export const MAX_PHOTOS = 6;
+export const MAX_TEXT_CHARS = 300000;
+export const DEFAULT_MODEL = 'gemini-3.1-flash-lite';
+
+const MAX_STR = 2000;
+const MAX_ITEMS = 40;
+
+function str(v, max = MAX_STR) {
+  if (typeof v !== 'string') {
+    if (typeof v === 'number' || typeof v === 'boolean') v = String(v);
+    else return '';
+  }
+  const t = v.replace(/\s+/g, ' ').trim();
+  return t.length > max ? t.slice(0, max - 1) + '…' : t;
+}
+
+function arr(v) {
+  return Array.isArray(v) ? v.slice(0, MAX_ITEMS) : [];
+}
+
+function strList(v) {
+  return arr(v).map((x) => str(x)).filter(Boolean);
+}
+
+/** Parse the model's text into an object. Tolerates ```json fences. */
+export function parseModelText(text) {
+  if (typeof text !== 'string' || !text.trim()) {
+    throw new Error('The AI sent back an empty answer. Please try again.');
+  }
+  let t = text.trim();
+  const fence = t.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  if (fence) t = fence[1];
+  try {
+    return JSON.parse(t);
+  } catch {
+    const start = t.indexOf('{');
+    const end = t.lastIndexOf('}');
+    if (start !== -1 && end > start) {
+      try { return JSON.parse(t.slice(start, end + 1)); } catch { /* fall through */ }
+    }
+    throw new Error('The AI answer was cut off or not readable. Please try again, or try a shorter document.');
+  }
+}
+
+export function normalizeSeverity(s) {
+  const v = typeof s === 'string' ? s.toLowerCase().trim() : '';
+  return SEVERITIES.includes(v) ? v : 'medium';
+}
+
+/** Make sure the result has every field with the right type. */
+export function normalizeResult(raw) {
+  const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const keyTerms = arr(r.key_terms)
+    .map((k) => {
+      const o = k && typeof k === 'object' ? k : {};
+      const cat = str(o.category).toLowerCase();
+      return {
+        category: TERM_CATEGORIES.includes(cat) ? cat : 'other',
+        term: str(o.term, 200),
+        detail: str(o.detail),
+        quote: str(o.quote),
+      };
+    })
+    .filter((k) => k.term || k.detail);
+  const flags = arr(r.red_flags)
+    .map((f) => {
+      const o = f && typeof f === 'object' ? f : {};
+      return {
+        severity: normalizeSeverity(o.severity),
+        title: str(o.title, 200),
+        quote: str(o.quote),
+        why: str(o.why),
+      };
+    })
+    .filter((f) => f.title || f.why);
+  return {
+    summary: str(r.summary, 4000) || 'No summary was given.',
+    key_terms: keyTerms,
+    red_flags: sortFlags(flags),
+    questions: strList(r.questions),
+    missing_or_unclear: strList(r.missing_or_unclear),
+    looks_normal: strList(r.looks_normal),
+  };
+}
+
+/** High first, then medium, then low. Keeps the model's order within a level. */
+export function sortFlags(flags) {
+  const rank = (s) => {
+    const i = SEVERITIES.indexOf(normalizeSeverity(s));
+    return i === -1 ? 1 : i;
+  };
+  return arr(flags)
+    .map((f, i) => ({ f, i }))
+    .sort((a, b) => rank(a.f.severity) - rank(b.f.severity) || a.i - b.i)
+    .map((x) => x.f);
+}
+
+export function countFlags(flags) {
+  const c = { high: 0, medium: 0, low: 0 };
+  for (const f of arr(flags)) c[normalizeSeverity(f.severity)]++;
+  return c;
+}
+
+export const NOT_LEGAL_ADVICE = 'This is not legal advice. For anything important, talk to a lawyer.';
+export const CREDIT_LINE = 'Checked free with What Am I Signing?';
+
+/** Plain-text version of the full result, for the Copy button. */
+export function buildCopyText(result, meta = {}) {
+  const r = normalizeResult(result);
+  const out = [];
+  out.push('WHAT AM I SIGNING? - document check');
+  const docLabel = DOC_TYPES[meta.docType] || '';
+  const roleLabel = ROLES[meta.role] || '';
+  if (docLabel || roleLabel) {
+    out.push([docLabel && `Type: ${docLabel}`, roleLabel && `I am the: ${roleLabel}`].filter(Boolean).join(' | '));
+  }
+  out.push(NOT_LEGAL_ADVICE, '');
+  out.push('SUMMARY', r.summary, '');
+
+  out.push('WATCH OUT FOR THIS');
+  if (!r.red_flags.length) out.push('No red flags found.');
+  r.red_flags.forEach((f, i) => {
+    out.push(`${i + 1}. [${SEVERITY_LABELS[f.severity]}] ${f.title}`);
+    if (f.quote) out.push(`   Says: "${f.quote}"`);
+    if (f.why) out.push(`   Why it matters: ${f.why}`);
+  });
+  out.push('');
+
+  if (r.key_terms.length) {
+    out.push('KEY TERMS');
+    for (const k of r.key_terms) {
+      out.push(`- ${k.term || k.category}: ${k.detail}${k.quote ? ` ("${k.quote}")` : ''}`);
+    }
+    out.push('');
+  }
+  const section = (title, list, numbered) => {
+    if (!list.length) return;
+    out.push(title);
+    list.forEach((q, i) => out.push(numbered ? `${i + 1}. ${q}` : `- ${q}`));
+    out.push('');
+  };
+  section('QUESTIONS TO ASK BEFORE YOU SIGN', r.questions, true);
+  section('MISSING OR UNCLEAR', r.missing_or_unclear, false);
+  section('THINGS THAT LOOK NORMAL', r.looks_normal, false);
+  out.push(CREDIT_LINE);
+  return out.join('\n');
+}
+
+/** Short text version of just the red flags, used when sharing the card. */
+export function buildFlagsShareText(flags) {
+  const list = sortFlags(flags);
+  if (!list.length) return `No red flags found. ${CREDIT_LINE}`;
+  const lines = ['Watch out for this:'];
+  list.forEach((f) => lines.push(`- [${SEVERITY_LABELS[normalizeSeverity(f.severity)]}] ${str(f.title) || str(f.why)}`));
+  lines.push('', CREDIT_LINE, NOT_LEGAL_ADVICE);
+  return lines.join('\n');
+}
+
+/**
+ * Break text into lines that fit maxWidth. measure(text) returns a width.
+ * Long single words are split by character.
+ */
+export function wrapText(text, maxWidth, measure, maxLines = Infinity) {
+  const words = str(text, 5000).split(' ').filter(Boolean);
+  const lines = [];
+  let line = '';
+  const push = (l) => { lines.push(l); };
+  for (let word of words) {
+    while (measure(word) > maxWidth && word.length > 1) {
+      // split a very long word
+      let cut = word.length - 1;
+      while (cut > 1 && measure(word.slice(0, cut)) > maxWidth) cut--;
+      if (line) { push(line); line = ''; }
+      push(word.slice(0, cut));
+      word = word.slice(cut);
+    }
+    const test = line ? `${line} ${word}` : word;
+    if (measure(test) <= maxWidth) line = test;
+    else { push(line); line = word; }
+  }
+  if (line) push(line);
+  if (lines.length > maxLines) {
+    const kept = lines.slice(0, maxLines);
+    let last = kept[maxLines - 1];
+    while (last && measure(last + '…') > maxWidth) last = last.slice(0, -1);
+    kept[maxLines - 1] = last.replace(/\s+$/, '') + '…';
+    return kept;
+  }
+  return lines;
+}
+
+/** Only allow plain model ids so nothing odd ends up in the URL. */
+export function cleanModelId(id) {
+  const t = typeof id === 'string' ? id.trim().replace(/^models\//, '') : '';
+  return /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(t) ? t : '';
+}
+
+export function formatBytes(n) {
+  if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  if (n >= 1024) return `${Math.round(n / 1024)} KB`;
+  return `${n} bytes`;
+}
+
+/** Returns an error message, or '' if the PDF is fine. */
+export function checkPdf(file, limit = PDF_MAX_BYTES) {
+  if (!file) return 'Please choose a PDF file.';
+  const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+  if (!isPdf) return 'That file is not a PDF. Please choose a .pdf file, or use photos instead.';
+  if (file.size > limit) {
+    return `That PDF is ${formatBytes(file.size)}. The limit is ${formatBytes(limit)}. Try a smaller copy, just the pages that matter, or photos of the pages.`;
+  }
+  if (file.size === 0) return 'That PDF looks empty.';
+  return '';
+}
+
+/** Turn a failed HTTP response into a plain message. */
+export function describeApiError(status, bodyText = '') {
+  let msg = '';
+  let reason = '';
+  try {
+    const j = JSON.parse(bodyText);
+    msg = String(j?.error?.message || '');
+    reason = JSON.stringify(j?.error?.details || '');
+  } catch { msg = String(bodyText || ''); }
+  const all = `${msg} ${reason}`;
+  if (/API_KEY_INVALID|API key not valid|API key expired/i.test(all) || status === 401) {
+    return { kind: 'key', message: 'Your API key did not work. Check it in Settings, or get a new free key.' };
+  }
+  if (status === 403) {
+    return { kind: 'key', message: 'Your API key is not allowed to use this. Check the key in Settings, or make a new one.' };
+  }
+  if (status === 429) {
+    return { kind: 'rate', message: 'Too many requests for now (free limit reached). Wait a minute and try again.' };
+  }
+  if (status === 404) {
+    return { kind: 'model', message: 'That AI model was not found. Check the model name in Settings, or reset it to the default.' };
+  }
+  if (status === 413) {
+    return { kind: 'size', message: 'That document is too big to send. Try fewer pages or a smaller file.' };
+  }
+  if (status === 400) {
+    return { kind: 'bad', message: `The AI could not read that request.${msg ? ' Details: ' + str(msg, 200) : ''}` };
+  }
+  if (status >= 500) {
+    return { kind: 'server', message: 'The AI service is busy or down right now. Try again in a little while.' };
+  }
+  return { kind: 'other', message: `Something went wrong (error ${status}). Please try again.` };
+}
+
+const BLOCK_REASONS = ['SAFETY', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII', 'RECITATION', 'IMAGE_SAFETY', 'OTHER'];
+
+/** Pull the answer text out of a generateContent response, or throw a plain error. */
+export function extractResponseText(json) {
+  const block = json?.promptFeedback?.blockReason;
+  if (block) {
+    const e = new Error('The AI would not check this document (it was blocked). Try a different document or remove personal details.');
+    e.kind = 'blocked';
+    throw e;
+  }
+  const cand = json?.candidates?.[0];
+  if (!cand) {
+    const e = new Error('The AI sent back no answer. Please try again.');
+    e.kind = 'empty';
+    throw e;
+  }
+  const finish = cand.finishReason;
+  if (BLOCK_REASONS.includes(finish)) {
+    const e = new Error('The AI stopped and would not finish this check (it was blocked). Try a different document.');
+    e.kind = 'blocked';
+    throw e;
+  }
+  const text = (cand.content?.parts || [])
+    .filter((p) => typeof p?.text === 'string' && !p.thought)
+    .map((p) => p.text)
+    .join('');
+  if (!text.trim()) {
+    const e = new Error(finish === 'MAX_TOKENS'
+      ? 'The document was too long for one answer. Try just the most important pages.'
+      : 'The AI sent back an empty answer. Please try again.');
+    e.kind = 'empty';
+    throw e;
+  }
+  // On MAX_TOKENS with some text we still try; parseModelText explains if it was cut off.
+  return text;
+}
