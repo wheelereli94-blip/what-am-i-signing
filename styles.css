@@ -403,3 +403,7 @@ li { margin: 4px 0; }
 /* "Report this result" link next to AI results (Google Play AI content policy). */
 .report-link { font-size: 0.85rem; color: var(--muted, inherit); text-decoration: underline; }
 .report-row { margin: 8px 0 0; }
+
+/* BY5 links: one quiet line under the results and one in the footer. */
+.by5-line { margin: 12px 0 0; }
+.by5-foot { color: var(--muted); }

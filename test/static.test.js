@@ -75,7 +75,7 @@ test('link preview tags are present with absolute https image', () => {
 });
 
 test('page basics: BY5 credit, photo input, safe areas, .nojekyll', () => {
-  assert.match(html, /<a href="https:\/\/by5\.app\/" target="_blank" rel="noopener">Made with BY5<\/a>/);
+  assert.match(html, /<a href="https:\/\/by5\.app\/\?utm_source=what-am-i-signing[^"]*" target="_blank" rel="noopener">Made with BY5<\/a>/);
   assert.ok(!/CREDIT LINE PLACEHOLDER/.test(html));
   assert.match(html, /id="photoFiles" type="file" accept="image\/\*/);
   assert.match(html, /id="pdfFile" type="file" accept="application\/pdf,\.pdf,image\/\*/);

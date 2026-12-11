@@ -48,6 +48,8 @@ On Android, once installed, you can also select text in another app (an email, a
 - On Gemini's free tier, Google may use what you send to improve its products. Don't send private documents you're not okay with sharing.
 - The key is sent only in the `x-goog-api-key` header to `generativelanguage.googleapis.com`. No key is built into the code.
 
+- **BY5 links:** one short line under the results (for contractors) and a footer line link to BY5's free sign-up. Links carry UTM tags that say only which tool and spot the click came from (built in `js/by5-link.js`).
+
 ## Settings
 
 - **AI model:** defaults to `gemini-3.1-flash-lite`. You can type another Gemini model id in Settings.

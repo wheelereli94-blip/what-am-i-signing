@@ -9,6 +9,7 @@ import { fileToBase64, shrinkPhoto } from './files.js';
 import { drawFlagsCard, canvasToBlob } from './card.js';
 import * as past from './history.js';
 import { reportMailto } from './report-link.js';
+import { by5SignupLink } from './by5-link.js';
 
 const KEY_STORE = 'wais.apiKey';
 const MODEL_STORE = 'wais.model';
@@ -48,13 +49,15 @@ const el = {
   history: $('history'), historyTitle: $('historyTitle'), historyOn: $('historyOn'), historyEmpty: $('historyEmpty'),
   historyList: $('historyList'), clearHistory: $('clearHistory'), historyMsg: $('historyMsg'),
   installRow: $('installRow'), installBtn: $('installBtn'), iosHint: $('iosHint'),
-  reportResult: $('reportResult'),
+  reportResult: $('reportResult'), by5Result: $('by5Result'),
 };
 
 // Play AI content policy: "Report this result" opens an email draft. It never includes the
 // document, its text or the AI's quotes from it, only what the person chooses to type.
 const REPORT_HREF = reportMailto('What Am I Signing?');
 el.reportResult.href = REPORT_HREF;
+// One short BY5 line under the results, for contractors. Its link says only which tool and spot.
+el.by5Result.href = by5SignupLink('what-am-i-signing', 'result');
 
 const state = {
   photos: [], // { file, url }
