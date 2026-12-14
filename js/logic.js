@@ -29,6 +29,35 @@ export const TERM_CATEGORIES = [
   'deposits', 'fees', 'penalties', 'other',
 ];
 
+// Overall "how one-sided is this" grade, from the reader's side. A = balanced, F = very one-sided against them.
+export const GRADES = ['A', 'B', 'C', 'D', 'F'];
+export const GRADE_LABELS = {
+  A: 'Balanced',
+  B: 'Mostly fair',
+  C: 'Leans against you',
+  D: 'One-sided against you',
+  F: 'Very one-sided against you',
+};
+
+/** "b+", " B ", 4 or "4" -> "B". Anything else -> '' (no grade shown). 1-5 maps 5=A, 4=B, 3=C, 2=D, 1=F. */
+export function normalizeGrade(g) {
+  if (typeof g === 'number' || (typeof g === 'string' && /^\s*[1-5]\s*$/.test(g))) {
+    const n = Number(g);
+    return Number.isInteger(n) && n >= 1 && n <= 5 ? ['F', 'D', 'C', 'B', 'A'][n - 1] : '';
+  }
+  if (typeof g !== 'string') return '';
+  const m = g.trim().toUpperCase().match(/^([A-F])[+-]?$/);
+  if (!m) return '';
+  return m[1] === 'E' ? '' : m[1];
+}
+
+/** { grade, reason } from the model's fairness object. grade is '' when missing or invalid. */
+export function normalizeFairness(raw) {
+  const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const grade = normalizeGrade(o.grade);
+  return { grade, reason: grade ? str(o.reason, 300) : '' };
+}
+
 export const PDF_MAX_BYTES = 14 * 1024 * 1024; // keeps the request under Gemini's ~20 MB inline limit
 export const MAX_PHOTOS = 6;
 export const MAX_TEXT_CHARS = 300000;
@@ -102,10 +131,13 @@ export function normalizeResult(raw) {
         title: str(o.title, 200),
         quote: str(o.quote),
         why: str(o.why),
+        // A fairer wording the reader could ask for. A suggestion only, not legal advice.
+        ask_instead: str(o.ask_instead, 600),
       };
     })
     .filter((f) => f.title || f.why);
   return {
+    fairness: normalizeFairness(r.fairness),
     summary: str(r.summary, 4000) || 'No summary was given.',
     key_terms: keyTerms,
     red_flags: sortFlags(flags),
@@ -113,6 +145,63 @@ export function normalizeResult(raw) {
     missing_or_unclear: strList(r.missing_or_unclear),
     looks_normal: strList(r.looks_normal),
   };
+}
+
+// ---------- compare two versions ----------
+
+export const CHANGE_KINDS = ['added', 'removed', 'changed'];
+export const FAVORS = ['you', 'other_side', 'neutral', 'unclear'];
+export const FAVORS_LABELS = { you: 'Better for you', other_side: 'Better for the other side', neutral: 'Neutral', unclear: 'Unclear' };
+
+/** Make sure a compare answer has every field with the right type. */
+export function normalizeCompareResult(raw) {
+  const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const changes = arr(r.changes)
+    .map((c) => {
+      const o = c && typeof c === 'object' ? c : {};
+      const kind = str(o.kind).toLowerCase();
+      const favors = str(o.favors).toLowerCase().replace(/[\s-]+/g, '_');
+      return {
+        kind: CHANGE_KINDS.includes(kind) ? kind : 'changed',
+        title: str(o.title, 200),
+        detail: str(o.detail),
+        favors: FAVORS.includes(favors) ? favors : 'unclear',
+        severity: normalizeSeverity(o.severity),
+      };
+    })
+    .filter((c) => c.title || c.detail);
+  return {
+    summary: str(r.summary, 4000) || 'No summary was given.',
+    changes: sortFlags(changes),
+    questions: strList(r.questions),
+  };
+}
+
+/** Count changes by who they favor. */
+export function countFavors(changes) {
+  const c = { you: 0, other_side: 0, neutral: 0, unclear: 0 };
+  for (const x of arr(changes)) c[FAVORS.includes(x && x.favors) ? x.favors : 'unclear']++;
+  return c;
+}
+
+/** Plain-text version of a comparison, for the Copy button. */
+export function buildCompareCopyText(result, meta = {}) {
+  const r = normalizeCompareResult(result);
+  const out = ['WHAT AM I SIGNING? - what changed between two versions'];
+  const roleLabel = ROLES[meta.role] || '';
+  if (roleLabel) out.push(`I am the: ${roleLabel}`);
+  out.push(NOT_LEGAL_ADVICE, '', 'SUMMARY', r.summary, '', 'CHANGES THAT MATTER');
+  if (!r.changes.length) out.push('No important changes found.');
+  r.changes.forEach((c, i) => {
+    out.push(`${i + 1}. [${SEVERITY_LABELS[c.severity]}] [${FAVORS_LABELS[c.favors]}] ${c.title} (${c.kind})`);
+    if (c.detail) out.push(`   ${c.detail}`);
+  });
+  if (r.questions.length) {
+    out.push('', 'QUESTIONS TO ASK');
+    r.questions.forEach((q, i) => out.push(`${i + 1}. ${q}`));
+  }
+  out.push('', CREDIT_LINE);
+  return out.join('\n');
 }
 
 /** High first, then medium, then low. Keeps the model's order within a level. */
@@ -134,6 +223,7 @@ export function countFlags(flags) {
 }
 
 export const NOT_LEGAL_ADVICE = 'This is not legal advice. For anything important, talk to a lawyer.';
+export const REWRITE_LABEL = 'Ask for this instead (a suggestion, not legal advice)';
 export const CREDIT_LINE = 'Checked free with What Am I Signing?';
 
 /** Plain-text version of the full result, for the Copy button. */
@@ -147,6 +237,9 @@ export function buildCopyText(result, meta = {}) {
     out.push([docLabel && `Type: ${docLabel}`, roleLabel && `I am the: ${roleLabel}`].filter(Boolean).join(' | '));
   }
   out.push(NOT_LEGAL_ADVICE, '');
+  if (r.fairness.grade) {
+    out.push(`FAIRNESS GRADE: ${r.fairness.grade} (${GRADE_LABELS[r.fairness.grade]})${r.fairness.reason ? ` - ${r.fairness.reason}` : ''}`, '');
+  }
   out.push('SUMMARY', r.summary, '');
 
   out.push('WATCH OUT FOR THIS');
@@ -155,6 +248,7 @@ export function buildCopyText(result, meta = {}) {
     out.push(`${i + 1}. [${SEVERITY_LABELS[f.severity]}] ${f.title}`);
     if (f.quote) out.push(`   Says: "${f.quote}"`);
     if (f.why) out.push(`   Why it matters: ${f.why}`);
+    if (f.ask_instead) out.push(`   ${REWRITE_LABEL}: ${f.ask_instead}`);
   });
   out.push('');
 
@@ -178,14 +272,82 @@ export function buildCopyText(result, meta = {}) {
   return out.join('\n');
 }
 
-/** Short text version of just the red flags, used when sharing the card. */
-export function buildFlagsShareText(flags) {
+/**
+ * Short text version of just the red flags, used when sharing.
+ * Titles only: never the document's own words (quotes) or its text.
+ */
+export function buildFlagsShareText(flags, appUrl = '') {
   const list = sortFlags(flags);
-  if (!list.length) return `No red flags found. ${CREDIT_LINE}`;
+  const credit = appUrl ? `${CREDIT_LINE} ${appUrl}` : CREDIT_LINE;
+  if (!list.length) return `No red flags found. ${credit}`;
   const lines = ['Watch out for this:'];
-  list.forEach((f) => lines.push(`- [${SEVERITY_LABELS[normalizeSeverity(f.severity)]}] ${str(f.title) || str(f.why)}`));
-  lines.push('', CREDIT_LINE, NOT_LEGAL_ADVICE);
+  list.forEach((f) => lines.push(`- [${SEVERITY_LABELS[normalizeSeverity(f.severity)]}] ${str(f.title, 200) || str(f.why, 200)}`));
+  lines.push('', credit, NOT_LEGAL_ADVICE);
   return lines.join('\n');
+}
+
+/**
+ * The app's own home address (no query or hash), for share text and the card.
+ * Returns '' for anything that is not http(s), so local files never leak a path.
+ */
+export function appHomeUrl(href) {
+  try {
+    const u = new URL('./', href);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+    u.search = '';
+    u.hash = '';
+    return u.href;
+  } catch { return ''; }
+}
+
+/** "example.com/app" from "https://example.com/app/". */
+export function shortSiteLabel(url) {
+  return typeof url === 'string' ? url.replace(/^https?:\/\//, '').replace(/[?#].*$/, '').replace(/\/$/, '') : '';
+}
+
+/**
+ * Which way to share, best first. Pass what the browser supports.
+ * 'files' = share the image, 'text' = share text, 'copy' = copy text, 'download' = save the image.
+ */
+export function pickShareMethod({ hasCard = false, canShareFiles = false, canShareText = false, canCopy = false } = {}) {
+  if (hasCard && canShareFiles) return 'files';
+  if (canShareText) return 'text';
+  if (canCopy) return 'copy';
+  return hasCard ? 'download' : 'none';
+}
+
+/**
+ * Text sent to the app from another app's Share menu (manifest share_target, GET).
+ * params is a URLSearchParams. Returns '' when nothing was shared.
+ */
+export function readSharedText(params, max = MAX_TEXT_CHARS) {
+  if (!params || typeof params.get !== 'function') return '';
+  const parts = ['title', 'text', 'url']
+    .map((k) => (params.get(k) || '').trim())
+    .filter(Boolean);
+  const unique = parts.filter((p, i) => parts.indexOf(p) === i);
+  const t = unique.join('\n\n');
+  return t.length > max ? t.slice(0, max) : t;
+}
+
+export function isImageFile(file) {
+  if (!file) return false;
+  return (typeof file.type === 'string' && file.type.startsWith('image/'))
+    || /\.(jpe?g|png|webp|heic|heif|gif|bmp|avif)$/i.test(file.name || '');
+}
+
+export function isHeicFile(file) {
+  if (!file) return false;
+  return /^image\/hei[cf](-sequence)?$/i.test(file.type || '') || /\.hei[cf]$/i.test(file.name || '');
+}
+
+/** Plain message for a photo this browser could not open. */
+export function photoOpenError(file) {
+  const name = file && file.name ? `"${str(file.name, 80)}"` : 'That photo';
+  if (isHeicFile(file)) {
+    return `${name} is an iPhone HEIC photo, and this browser can't open it. Please use a JPG, a screenshot of the page, or a PDF instead.`;
+  }
+  return `${name} could not be opened. Please use a JPG or PNG photo, a screenshot of the page, or a PDF instead.`;
 }
 
 /**
@@ -256,13 +418,13 @@ export function describeApiError(status, bodyText = '') {
   } catch { msg = String(bodyText || ''); }
   const all = `${msg} ${reason}`;
   if (/API_KEY_INVALID|API key not valid|API key expired/i.test(all) || status === 401) {
-    return { kind: 'key', message: 'Your API key did not work. Check it in Settings, or get a new free key.' };
+    return { kind: 'key', message: 'Your API key did not work. Check it in Settings, or make a new free key at aistudio.google.com/apikey.' };
   }
   if (status === 403) {
     return { kind: 'key', message: 'Your API key is not allowed to use this. Check the key in Settings, or make a new one.' };
   }
-  if (status === 429) {
-    return { kind: 'rate', message: 'Too many requests for now (free limit reached). Wait a minute and try again.' };
+  if (status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(all)) {
+    return { kind: 'rate', message: 'Your free Gemini key hit Google\'s limit for now. Wait a minute and try again. Big documents use more of the free limit.' };
   }
   if (status === 404) {
     return { kind: 'model', message: 'That AI model was not found. Check the model name in Settings, or reset it to the default.' };
