@@ -29,6 +29,7 @@
         <li>The app sends anonymous usage stats (a random ID made on your device and which features get used, never your document, its text, file name, photos or quotes, or the summary, red flags and other AI results) to PostHog, which processes them for BY5. You can turn them off in Settings. See <a href="#usage-statistics">Usage statistics</a>.</li>
         <li>Your document is never saved by the app: not its text, its file, its photos, its file name or its exact quotes.</li>
         <li>Only when you tap <strong>Check this document</strong>, the document you chose is sent from your device straight to Google's Gemini API, using your own key.</li>
+        <li><strong>Free tries:</strong> if you have not added your own key, the same request goes through BY5's free-tries server, which passes it to Google on BY5's key and sends the answer back. That server keeps only a daily count per hashed IP address (to limit free tries), never your photos, text or IP address.</li>
       </ul>
     </section>
 

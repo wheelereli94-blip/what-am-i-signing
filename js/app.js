@@ -20,6 +20,7 @@ import { track, trackResult, trackShare, countBucket } from './track.js';
 import { errorCategory } from './errors.js';
 import { referralUrl } from './referral.js';
 import { setupEmbed, postEmbedResult } from './embed.js';
+import { keyOrFreeTries } from './freetries.js';
 import { setupExtras, sendToWebhook, trackKeySaved } from './extras.js';
 
 const KEY_STORE = 'wais.apiKey';
@@ -783,7 +784,7 @@ async function gatherInput() {
 async function onSubmit(ev) {
   ev.preventDefault();
   hideError();
-  const apiKey = el.apiKey.value.trim() || load(KEY_STORE);
+  const apiKey = keyOrFreeTries(el.apiKey.value.trim() || load(KEY_STORE));
   if (!apiKey) {
     el.settings.open = true;
     el.apiKey.focus();

@@ -12,6 +12,8 @@
 
 export const CONFIG = {
   app: 'what-am-i-signing',
+  // BY5 free tries server (by5-tools-api/free-tries). '' = off: people need their own key.
+  freeTriesUrl: '',
   appName: "What Am I Signing?",
   version: '1.1.0',
   url: 'https://wheelereli94-blip.github.io/what-am-i-signing/',
