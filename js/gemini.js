@@ -1,5 +1,6 @@
 // Gemini request building (pure) and the network call.
 // The key is only ever sent in the x-goog-api-key header, never in the body or URL.
+import { aiFetch } from './freetries.js';
 import {
   DOC_TYPES, ROLES, TERM_CATEGORIES, SEVERITIES, GRADES, CHANGE_KINDS, FAVORS,
   cleanModelId, describeApiError, extractResponseText, parseModelText, normalizeResult, DEFAULT_MODEL,
@@ -178,7 +179,7 @@ export async function analyzeDocument({ apiKey, model, body, signal, normalize =
   const modelId = cleanModelId(model) || DEFAULT_MODEL;
   let res;
   try {
-    res = await fetch(`${API_BASE}${encodeURIComponent(modelId)}:generateContent`, {
+    res = await aiFetch(`${API_BASE}${encodeURIComponent(modelId)}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify(body),
