@@ -302,7 +302,7 @@ export function appHomeUrl(href) {
 
 /** "example.com/app" from "https://example.com/app/". */
 export function shortSiteLabel(url) {
-  return typeof url === 'string' ? url.replace(/^https?:\/\//, '').replace(/\/$/, '') : '';
+  return typeof url === 'string' ? url.replace(/^https?:\/\//, '').replace(/[?#].*$/, '').replace(/\/$/, '') : '';
 }
 
 /**

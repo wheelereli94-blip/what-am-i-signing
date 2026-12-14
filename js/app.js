@@ -865,6 +865,7 @@ function clearAll() {
   el.docType.selectedIndex = 0;
   el.role.selectedIndex = 0;
   setMode('text');
+  updateMaineRow();
   updateCharCount();
   showPdfInfo();
   hideError();
