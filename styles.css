@@ -1,55 +1,55 @@
 :root {
-  --accent: #1a5fb4;        /* links, outlines */
-  --accent-dark: #134a8e;   /* strong accent text */
-  --btn: #1a5fb4;           /* primary button background */
-  --btn-hover: #134a8e;
-  --on-btn: #ffffff;
-  --bg: #ffffff;
-  --field: #ffffff;
-  --field-line: #c4cad2;
-  --ink: #1b1f24;
-  --muted: #5b6470;
-  --line: #dfe3e8;
-  --soft: #f5f7fa;
-  --quote-bg: rgba(255, 255, 255, 0.7);
-  --quote-ink: #333a42;
-  --notice-line: #f5d48a;
-  --error-line: #f4b9b2;
-  --high: #b42318;
-  --high-bg: #fef3f2;
-  --medium: #b54708;
-  --medium-bg: #fffaeb;
-  --low: #3b6e3b;
-  --low-bg: #f3f8f2;
-  --badge-ink: #ffffff;
-  --radius: 12px;
+  --accent: #26221D;        /* links, outlines */
+  --accent-dark: #26221D;   /* strong accent text */
+  --btn: #26221D;           /* primary button background */
+  --btn-hover: #26221D;
+  --on-btn: #FAF7F2;
+  --bg: #FDFBF7;
+  --field: #FDFBF7;
+  --field-line: #26221D;
+  --ink: #26221D;
+  --muted: #6A625A;
+  --line: #26221D;
+  --soft: #FDFBF7;
+  --quote-bg: #FDFBF7;
+  --quote-ink: #26221D;
+  --notice-line: #26221D;
+  --error-line: #B42318;
+  --high: #B42318;
+  --high-bg: #FDFBF7;
+  --medium: #26221D;
+  --medium-bg: #FDFBF7;
+  --low: #6A625A;
+  --low-bg: #FDFBF7;
+  --badge-ink: #FAF7F2;
+  --radius: 22px;
   color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --accent: #8ab4f8;
-    --accent-dark: #a8c7fa;
-    --btn: #2f6fc4;
-    --btn-hover: #2a64b0;
-    --bg: #121418;
-    --field: #1b1f25;
-    --field-line: #3a414b;
-    --ink: #e6e9ee;
-    --muted: #a3acb8;
-    --line: #2c3139;
-    --soft: #1b1f25;
-    --quote-bg: rgba(0, 0, 0, 0.25);
-    --quote-ink: #cfd5dd;
-    --notice-line: #6b5520;
-    --error-line: #7a2f28;
-    --high: #ff8a80;
-    --high-bg: #3a1714;
-    --medium: #ffb366;
-    --medium-bg: #33240f;
-    --low: #8fd18f;
-    --low-bg: #15271a;
-    --badge-ink: #121418;
+    --accent: #F3F0EA;
+    --accent-dark: #F3F0EA;
+    --btn: #F3F0EA;
+    --btn-hover: #F3F0EA;
+    --bg: #171614;
+    --field: #2D2F34;
+    --field-line: #6C737F;
+    --ink: #F3F0EA;
+    --muted: #A9ADB3;
+    --line: #4D525B;
+    --soft: #2D2F34;
+    --quote-bg: #171614;
+    --quote-ink: #F3F0EA;
+    --notice-line: #6C737F;
+    --error-line: #F97066;
+    --high: #F97066;
+    --high-bg: #2D2F34;
+    --medium: #F3F0EA;
+    --medium-bg: #2D2F34;
+    --low: #A9ADB3;
+    --low-bg: #2D2F34;
+    --badge-ink: #171614;
   }
 }
 
@@ -278,8 +278,6 @@ button.big { font-size: 1.05rem; padding: 13px 20px; }
 .badge {
   font-size: 0.75rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--badge-ink);
   border-radius: 999px;
   padding: 2px 10px;
@@ -325,7 +323,7 @@ blockquote {
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
 th, td { text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-thead th { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+thead th { font-size: 0.85rem; color: var(--muted); }
 td.quote { font-style: italic; color: var(--quote-ink); }
 .cat { font-weight: 400; font-size: 0.8rem; color: var(--muted); text-transform: capitalize; }
 
@@ -426,7 +424,7 @@ html.embed [data-chrome] { display: none !important; }
 .extras .extras-check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 500; }
 .extras .extras-check input { width: 22px; height: 22px; margin: 0; }
 #webhook-msg.bad { font-weight: 700; }
-dialog.onboard { max-width: 28rem; width: calc(100% - 32px); border: 0; border-radius: 14px; padding: 20px 22px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3); }
+dialog.onboard { max-width: 28rem; width: calc(100% - 32px); border: 0; border-radius: 14px; padding: 20px 22px; border: 1.5px solid var(--text); box-shadow: none; }
 dialog.onboard::backdrop { background: rgba(0, 0, 0, 0.45); }
 dialog.onboard h2 { margin: 0 0 8px; font-size: 1.25rem; }
 dialog.onboard ol { padding-left: 1.3rem; line-height: 1.5; margin: 0 0 12px; }
@@ -473,4 +471,14 @@ dialog.onboard li { margin-bottom: 6px; }
 .diff-list li { margin: 0 0 10px; overflow-wrap: anywhere; }
 .diff-list del { background: var(--high-bg); color: var(--high); }
 .diff-list ins { background: var(--low-bg); color: var(--low); text-decoration: none; }
-.diff-kind { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--muted); display: block; }
+.diff-kind { font-size: 0.8125rem; font-weight: 600; color: var(--muted); display: block; }
+
+/* BY5 polish (Dec 2026): same look as BY5. Pill buttons, outline cards, no fills, plain focus ring. */
+:root { --on-btn: #FAF7F2; }
+@media (prefers-color-scheme: dark) { :root { --on-btn: #171614; } }
+button, .btn, input[type="submit"], input[type="button"] { border-radius: 999px; min-height: 44px; }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--text) 15%, transparent); }
+dialog::backdrop { background: color-mix(in srgb, #171614 55%, transparent); }
+[role="tab"], .tab { border-radius: 0; }
+label.btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }

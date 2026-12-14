@@ -83,12 +83,12 @@ export function removeFromHistory(list, id) {
   return list.filter((e) => e.id !== id);
 }
 
-/** Short label for a past check, like "Lease or rental agreement · 3 red flags". */
+/** Short label for a past check, like "Lease or rental agreement, 3 red flags". */
 export function historyLabel(entry) {
   const c = countFlags(entry.flags);
   const n = entry.flags.length;
   const flags = n ? `${n} red flag${n === 1 ? '' : 's'}${c.high ? ` (${c.high} high)` : ''}` : 'no red flags';
-  return `${DOC_TYPES[entry.docType] || DOC_TYPES.other} · ${flags}`;
+  return `${DOC_TYPES[entry.docType] || DOC_TYPES.other}, ${flags}`;
 }
 
 // ---------- storage wrappers (storage may throw in private mode) ----------
