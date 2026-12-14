@@ -1,6 +1,6 @@
 {
   "packageId": "app.by5.whatamisigning",
-  "host": "wheelereli94-blip.github.io",
+  "host": "what-am-i-signing.eli-4c5.workers.dev",
   "name": "What Am I Signing?",
   "launcherName": "Am I Signing",
   "display": "standalone",
@@ -12,9 +12,9 @@
   "navigationDividerColorDark": "#121418",
   "backgroundColor": "#FDFBF7",
   "enableNotifications": false,
-  "startUrl": "/what-am-i-signing/",
-  "iconUrl": "https://wheelereli94-blip.github.io/what-am-i-signing/icons/icon-512.png",
-  "maskableIconUrl": "https://wheelereli94-blip.github.io/what-am-i-signing/icons/icon-maskable-512.png",
+  "startUrl": "/",
+  "iconUrl": "https://what-am-i-signing.eli-4c5.workers.dev/icons/icon-512.png",
+  "maskableIconUrl": "https://what-am-i-signing.eli-4c5.workers.dev/icons/icon-maskable-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./android.keystore",
@@ -24,7 +24,7 @@
   "appVersionCode": 1,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://wheelereli94-blip.github.io/what-am-i-signing/manifest.webmanifest",
+  "webManifestUrl": "https://what-am-i-signing.eli-4c5.workers.dev/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {},
   "alphaDependencies": {
@@ -33,10 +33,10 @@
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "fullScopeUrl": "https://wheelereli94-blip.github.io/what-am-i-signing/",
+  "fullScopeUrl": "https://what-am-i-signing.eli-4c5.workers.dev/",
   "minSdkVersion": 24,
   "shareTarget": {
-    "action": "https://wheelereli94-blip.github.io/what-am-i-signing/",
+    "action": "https://what-am-i-signing.eli-4c5.workers.dev/",
     "method": "GET",
     "params": {
       "title": "title",

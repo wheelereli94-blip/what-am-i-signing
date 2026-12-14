@@ -29,7 +29,7 @@ Renters, homeowners, customers and small business owners who want to understand 
 
 ## Links
 
-- [What Am I Signing?](https://wheelereli94-blip.github.io/what-am-i-signing/): open the app in any browser.
-- [Embed it on your site](https://wheelereli94-blip.github.io/what-am-i-signing/embed.html): one iframe with `?embed=1`, plus postMessage events for height and results.
-- [Privacy policy](https://wheelereli94-blip.github.io/what-am-i-signing/privacy.html): what is stored, what is sent, and how to turn stats off.
+- [What Am I Signing?](https://what-am-i-signing.eli-4c5.workers.dev/): open the app in any browser.
+- [Embed it on your site](https://what-am-i-signing.eli-4c5.workers.dev/embed.html): one iframe with `?embed=1`, plus postMessage events for height and results.
+- [Privacy policy](https://what-am-i-signing.eli-4c5.workers.dev/privacy.html): what is stored, what is sent, and how to turn stats off.
 - [BY5](https://by5.app/): software for local service businesses (scheduling, quotes, invoices), free to start. Contact: info@by5.app.

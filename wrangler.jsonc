@@ -1,0 +1,7 @@
+// Hosting on Cloudflare (free). Static files only, no build step.
+// Live at https://what-am-i-signing.eli-4c5.workers.dev/ after importing this repo in Cloudflare Workers.
+{
+  "name": "what-am-i-signing",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": ".", "html_handling": "none" }
+}

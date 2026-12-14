@@ -16,7 +16,7 @@ export const CONFIG = {
   freeTriesUrl: '',
   appName: "What Am I Signing?",
   version: '1.1.0',
-  url: 'https://wheelereli94-blip.github.io/what-am-i-signing/',
+  url: 'https://what-am-i-signing.eli-4c5.workers.dev/',
   analytics: {
     host: 'https://us.i.posthog.com',
     key: 'phc_vw5Kr6upsKuYpKASdLhazjaT5trsWjWCBMFCuCWiPPxC',
