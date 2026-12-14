@@ -82,7 +82,7 @@ test('addToHistory puts newest first, replaces same id, caps length', () => {
 
 test('historyLabel reads plainly', () => {
   const e = makeHistoryEntry(result, { docType: 'lease' }, 0, 'a');
-  assert.equal(historyLabel(e), 'Lease or rental agreement · 2 red flags (1 high)');
+  assert.equal(historyLabel(e), 'Lease or rental agreement, 2 red flags (1 high)');
   assert.match(historyLabel(makeHistoryEntry({}, { docType: 'quote' }, 0, 'b')), /no red flags$/);
 });
 

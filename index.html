@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>What Am I Signing? Free Contract &amp; Lease Check | BY5</title>
   <meta name="description" content="Free plain-English check of a lease, quote or contract: summary, red flags and questions to ask before you sign. Not legal advice. Made by BY5.">
-  <meta name="theme-color" content="#1a5fb4" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#121418" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#FDFBF7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#171614" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="no-referrer">
   <link rel="canonical" href="https://wheelereli94-blip.github.io/what-am-i-signing/">
@@ -107,6 +107,7 @@
       <summary><span id="keyStatus">Settings: add your free API key</span></summary>
       <div class="settings-body">
         <p>This app uses Google's Gemini AI with <strong>your own</strong> key. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get a free key</a> (takes a minute), then paste it here.</p>
+          <p><button type="button" class="onboard-btn" data-keyhelp hidden>Show me how, step by step</button></p>
         <p class="small warn">On the free tier, Google may use what you send to improve its products. Don't send private documents you're not okay with sharing.</p>
         <label for="apiKey">Your Gemini API key</label>
         <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key">
@@ -226,6 +227,7 @@
 
       <div class="row actions">
         <button type="submit" id="checkBtn" class="primary big">Check this document</button>
+        <button type="button" id="sampleBtn" class="secondary">See a sample check first</button>
         <button type="button" id="clearBtn">Clear</button>
       </div>
       <p class="small">Your document is never saved. Your key, settings and (unless you turn it off) a short summary of each check stay in this browser only. "Clear" wipes the screen.</p>
@@ -329,7 +331,7 @@
       <h2 id="about-title">What this does</h2>
       <p>What Am I Signing? gives you a plain-English summary of a lease, quote or contract, its key terms, red flags quoted word for word, and questions to ask before you sign. Paste the text, upload a PDF or snap photos of the pages.</p>
       <p>It uses your own free Gemini key, and your document goes straight from your browser to Google. It is not legal advice. No account needed.</p>
-      <p>Part of BY5's free tools. <a href="https://by5.app/?utm_source=what-am-i-signing&amp;utm_medium=free-app&amp;utm_campaign=free-tools&amp;utm_content=about" target="_blank" rel="noopener">See BY5</a> · <a href="embed.html">Embed it on your site</a> · <a href="privacy.html">Privacy</a></p>
+      <p>Part of BY5's free tools. <a href="https://by5.app/?utm_source=what-am-i-signing&amp;utm_medium=free-app&amp;utm_campaign=free-tools&amp;utm_content=about" target="_blank" rel="noopener">See BY5</a>, <a href="embed.html">Embed it on your site</a>, <a href="privacy.html">Privacy</a></p>
     </section>
   </main>
 
@@ -338,11 +340,11 @@
     <p class="install" id="installRow" hidden>Use it like an app: <button type="button" id="installBtn">Add to home screen</button></p>
     <p class="small" id="iosHint" hidden>On iPhone or iPad: tap the Share button in Safari, then "Add to Home Screen".</p>
     <p class="small">Anonymous usage stats are on by default (no files, words or key). Turn them off in Settings.</p>
-    <p class="credit"><a href="https://by5.app/?utm_source=what-am-i-signing&amp;utm_medium=free-app&amp;utm_campaign=free-tools&amp;utm_content=footer" target="_blank" rel="noopener">Made with BY5</a> · <a href="privacy.html">Privacy</a></p>
+    <p class="credit"><a href="https://by5.app/?utm_source=what-am-i-signing&amp;utm_medium=free-app&amp;utm_campaign=free-tools&amp;utm_content=footer" target="_blank" rel="noopener">Made with BY5</a>, <a href="privacy.html">Privacy</a></p>
     <p class="small by5-foot">Run a service business? <a href="https://by5.app/register?plan=free&amp;utm_source=what-am-i-signing&amp;utm_medium=free-app&amp;utm_campaign=free-tools&amp;utm_content=footer" target="_blank" rel="noopener">BY5 is free to start</a>: scheduling, quotes, invoices and more.</p>
   </footer>
 
-  <p id="powered-by" class="powered-by" hidden><a href="https://by5.app/?utm_source=what-am-i-signing&amp;utm_medium=embed&amp;utm_campaign=free-tools&amp;utm_content=embed" target="_blank" rel="noopener">Powered by BY5</a> · free tools for local businesses</p>
+  <p id="powered-by" class="powered-by" hidden><a href="https://by5.app/?utm_source=what-am-i-signing&amp;utm_medium=embed&amp;utm_campaign=free-tools&amp;utm_content=embed" target="_blank" rel="noopener">Powered by BY5</a>, free tools for local businesses</p>
 
   <noscript><p class="noscript">What Am I Signing? needs JavaScript to read your document and talk to Google's Gemini AI. Turn on JavaScript, or open this page in a current browser.</p></noscript>
   <script type="module" src="js/app.js"></script>

@@ -3,8 +3,9 @@ import {
   DEFAULT_MODEL, MAX_PHOTOS, MAX_TEXT_CHARS, SEVERITY_LABELS,
   checkPdf, cleanModelId, countFlags, buildCopyText, buildFlagsShareText, formatBytes,
   appHomeUrl, pickShareMethod, readSharedText, isImageFile, photoOpenError,
-  GRADE_LABELS, REWRITE_LABEL, FAVORS_LABELS, normalizeCompareResult, buildCompareCopyText, countFavors,
+  GRADE_LABELS, REWRITE_LABEL, FAVORS_LABELS, normalizeCompareResult, buildCompareCopyText, countFavors, normalizeResult,
 } from './logic.js';
+import { SAMPLE_DOC_TEXT, SAMPLE_RAW } from './sample.js';
 import { buildRequestBody, buildCompareBody, analyzeDocument } from './gemini.js';
 import { compareTexts, diffForPrompt, MAX_COMPARE_CHARS } from './diff.js';
 import { MAINE_LEASE_CHECKLIST, MAINE_NOTE, showMaineChecklist, maineChecklistText } from './maine.js';
@@ -691,7 +692,7 @@ function renderCompare(result, diff) {
     title.textContent = ch.title || 'Change';
     const favEl = document.createElement('span');
     favEl.className = `favors favors-${ch.favors}`;
-    favEl.textContent = `${FAVORS_LABELS[ch.favors]} · ${ch.kind}`;
+    favEl.textContent = `${FAVORS_LABELS[ch.favors]}, ${ch.kind}`;
     head.append(badge, title, favEl);
     item.append(head);
     if (ch.detail) {
@@ -865,6 +866,7 @@ function clearAll() {
   el.docType.selectedIndex = 0;
   el.role.selectedIndex = 0;
   setMode('text');
+  updateMaineRow();
   updateCharCount();
   showPdfInfo();
   hideError();
@@ -921,7 +923,29 @@ initHistory();
 initInstall();
 showMode();
 takeSharedText();
-setupExtras({ hasKey: () => Boolean(load(KEY_STORE)), openSettings: () => { el.settings.open = true; el.apiKey.focus(); } });
+// Sample check (no key needed): a saved real result for a made-up lease.
+$('sampleBtn').addEventListener('click', () => {
+  setMode('text');
+  el.docText.value = SAMPLE_DOC_TEXT;
+  el.docType.value = 'lease';
+  el.role.value = 'tenant';
+  updateCharCount();
+  updateMaineRow();
+  const result = normalizeResult(SAMPLE_RAW);
+  state.result = result;
+  state.meta = { docType: 'lease', role: 'tenant', maine: false };
+  renderResults(result);
+  prepareCard();
+  setBusy(false, load(KEY_STORE) ? 'This is a saved sample for a made-up lease. Paste your own document and tap Check.' : 'This is a saved sample for a made-up lease. Add your free key in Settings to check your own.');
+  track('feature_used', { feature: 'sample' });
+  el.results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+setupExtras({
+  hasKey: () => Boolean(load(KEY_STORE)),
+  openSettings: () => { el.settings.open = true; el.apiKey.focus(); },
+  saveKey: (key) => { el.apiKey.value = key; el.saveSettings.click(); },
+});
 setupEmbed({ app: CONFIG.app, onLoaded: () => track('embed_loaded') });
 for (const r of el.form.querySelectorAll('input[name="mode"]')) r.addEventListener('change', () => { hideError(); showMode(); updateMaineRow(); });
 el.docType.addEventListener('change', updateMaineRow);

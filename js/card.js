@@ -9,7 +9,7 @@ const COLORS = {
   bg: '#ffffff',
   ink: '#1b1f24',
   muted: '#5b6470',
-  accent: '#1a5fb4',
+  accent: '#26221D',
   line: '#e3e6ea',
   high: '#b42318',
   medium: '#b54708',
@@ -27,7 +27,7 @@ function layout(ctx, flags, docType, appUrl) {
   y += 84;
 
   const c = countFlags(flags);
-  const sub = [DOC_TYPES[docType], `${c.high} high · ${c.medium} medium · ${c.low} low`].filter(Boolean).join('  ·  ');
+  const sub = [DOC_TYPES[docType], `${c.high} high, ${c.medium} medium, ${c.low} low`].filter(Boolean).join(', ');
   ctx.font = `400 30px ${FONT}`;
   ops.push({ t: 'text', font: ctx.font, color: COLORS.muted, x: PAD, y: y + 30, s: sub });
   y += 60;
