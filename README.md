@@ -54,7 +54,7 @@ On Android, once installed, you can also select text in another app (an email, a
 
 ## How to use
 
-1. **Get a free key.** Go to <https://aistudio.google.com/apikey>, make a Gemini API key, and paste it into **Settings** in the app. Press **Save**.
+1. **Optional: get a free key.** You get 5 free AI tries a day without one. For more, go to <https://aistudio.google.com/apikey>, make a Gemini API key, and paste it into **Settings** in the app. Press **Save**.
 2. **Add your document.** Paste the text, upload a PDF (up to 14 MB), or take up to 6 photos of the pages. Pick the kind of document and who you are (tenant, customer, contractor...).
 3. **Press "Check this document".** Read the summary, red flags and questions. Make a shareable image or copy the results as text if you want to send them to someone.
 

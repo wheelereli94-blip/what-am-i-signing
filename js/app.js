@@ -20,7 +20,7 @@ import { track, trackResult, trackShare, countBucket } from './track.js';
 import { errorCategory } from './errors.js';
 import { referralUrl } from './referral.js';
 import { setupEmbed, postEmbedResult } from './embed.js';
-import { keyOrFreeTries } from './freetries.js';
+import { keyOrFreeTries, freeTriesOn } from './freetries.js';
 import { openKeyHelp } from './keyhelp.js';
 import { setupExtras, sendToWebhook, trackKeySaved } from './extras.js';
 
@@ -103,8 +103,8 @@ function load(k) {
 
 function refreshKeyStatus() {
   const has = !!load(KEY_STORE);
-  el.keyStatus.textContent = has ? 'Settings (key saved)' : 'Settings: add your free API key';
-  el.settings.classList.toggle('needs-key', !has);
+  el.keyStatus.textContent = has ? 'Settings (key saved)' : freeTriesOn() ? 'Settings' : 'Settings: add your free API key';
+  el.settings.classList.toggle('needs-key', !has && !freeTriesOn());
   $('keyHint').hidden = Boolean(keyOrFreeTries(load(KEY_STORE)));
 }
 
@@ -939,7 +939,7 @@ $('sampleBtn').addEventListener('click', () => {
   state.meta = { docType: 'lease', role: 'tenant', maine: false };
   renderResults(result);
   prepareCard();
-  setBusy(false, load(KEY_STORE) ? 'This is a saved sample for a made-up lease. Paste your own document and tap Check.' : 'This is a saved sample for a made-up lease. Add your free key in Settings to check your own.');
+  setBusy(false, keyOrFreeTries(load(KEY_STORE)) ? 'This is a saved sample for a made-up lease. Paste your own document and tap Check.' : 'This is a saved sample for a made-up lease. Add your free key in Settings to check your own.');
   track('feature_used', { feature: 'sample' });
   el.results.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
