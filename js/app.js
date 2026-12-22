@@ -21,6 +21,7 @@ import { errorCategory } from './errors.js';
 import { referralUrl } from './referral.js';
 import { setupEmbed, postEmbedResult } from './embed.js';
 import { keyOrFreeTries } from './freetries.js';
+import { openKeyHelp } from './keyhelp.js';
 import { setupExtras, sendToWebhook, trackKeySaved } from './extras.js';
 
 const KEY_STORE = 'wais.apiKey';
@@ -104,12 +105,12 @@ function refreshKeyStatus() {
   const has = !!load(KEY_STORE);
   el.keyStatus.textContent = has ? 'Settings (key saved)' : 'Settings: add your free API key';
   el.settings.classList.toggle('needs-key', !has);
+  $('keyHint').hidden = Boolean(keyOrFreeTries(load(KEY_STORE)));
 }
 
 function initSettings() {
   el.apiKey.value = load(KEY_STORE);
   el.model.value = load(MODEL_STORE) || DEFAULT_MODEL;
-  if (!load(KEY_STORE)) el.settings.open = true;
   refreshKeyStatus();
 
   el.saveSettings.addEventListener('click', () => {
@@ -781,14 +782,15 @@ async function gatherInput() {
   return { ...base, images };
 }
 
+/** Save a key from the step-by-step helper, the same way Settings does. */
+function saveKey(key) { el.apiKey.value = key; el.saveSettings.click(); }
+
 async function onSubmit(ev) {
   ev.preventDefault();
   hideError();
   const apiKey = keyOrFreeTries(el.apiKey.value.trim() || load(KEY_STORE));
   if (!apiKey) {
-    el.settings.open = true;
-    el.apiKey.focus();
-    showError('Add your free API key in Settings first, then press Save.');
+    openKeyHelp({ saveKey, reason: 'To check your own document, add a free Gemini key. It takes about a minute, and what you pasted stays here.' });
     return;
   }
   setBusy(true, 'Getting ready...');
@@ -945,7 +947,7 @@ $('sampleBtn').addEventListener('click', () => {
 setupExtras({
   hasKey: () => Boolean(load(KEY_STORE)),
   openSettings: () => { el.settings.open = true; el.apiKey.focus(); },
-  saveKey: (key) => { el.apiKey.value = key; el.saveSettings.click(); },
+  saveKey,
 });
 setupEmbed({ app: CONFIG.app, onLoaded: () => track('embed_loaded') });
 for (const r of el.form.querySelectorAll('input[name="mode"]')) r.addEventListener('change', () => { hideError(); showMode(); updateMaineRow(); });

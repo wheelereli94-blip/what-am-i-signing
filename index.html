@@ -103,62 +103,6 @@
   </header>
 
   <main id="main">
-    <details class="settings" id="settings">
-      <summary><span id="keyStatus">Settings: add your free API key</span></summary>
-      <div class="settings-body">
-        <p>This app uses Google's Gemini AI with <strong>your own</strong> key. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get a free key</a> (takes a minute), then paste it here.</p>
-          <p><button type="button" class="onboard-btn" data-keyhelp hidden>Show me how, step by step</button></p>
-        <p class="small warn">On the free tier, Google may use what you send to improve its products. Don't send private documents you're not okay with sharing.</p>
-        <label for="apiKey">Your Gemini API key</label>
-        <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key">
-        <label for="model">AI model</label>
-        <input id="model" type="text" autocomplete="off" spellcheck="false" autocapitalize="off">
-        <p class="small">Leave as is unless you know you want a different model.</p>
-        <div class="row">
-          <button type="button" id="saveSettings" class="primary">Save</button>
-          <button type="button" id="forgetKey">Forget my key</button>
-          <button type="button" id="resetModel">Reset model</button>
-        </div>
-        <p class="small" id="settingsMsg" role="status" aria-live="polite"></p>
-        <p class="small">Your key is saved only in this browser. It is sent only to Google, never to us.</p>
-      <div class="extras" id="extras">
-        <h3>Usage stats</h3>
-        <label class="extras-check"><input type="checkbox" id="stats-toggle" checked> Share anonymous usage stats</label>
-        <p class="small">Helps BY5 see which features get used and fix errors. It sends a random ID made on this device and things like "a result was made", never your files, photos, words, results or key. <a href="privacy.html#usage-statistics">What is sent</a></p>
-        <p class="small" id="stats-gpc" hidden>Your browser sends Global Privacy Control, so usage stats are off.</p>
-        <p class="small" id="stats-id-row" hidden>Your random stats ID: <code id="stats-id"></code>. Email it to info@by5.app to have its events deleted.</p>
-        <div class="extras-row">
-          <button type="button" id="stats-forget">Reset my stats ID</button>
-        </div>
-        <p class="small" id="stats-id-msg" role="status" aria-live="polite"></p>
-        <h3>Send results to my webhook</h3>
-        <label for="webhook-url">Webhook address (optional, https only)</label>
-        <input id="webhook-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="https://hooks.example.com/...">
-        <p class="small">After each result, the app sends it as JSON to this address, so you can connect it to a spreadsheet, a CRM or an automation tool. The data goes to the address you enter, not to BY5. Your key, files and photos are never sent.</p>
-        <div class="extras-row">
-          <button type="button" id="webhook-save" class="primary">Save</button>
-          <button type="button" id="webhook-test">Send test</button>
-          <button type="button" id="webhook-remove">Remove</button>
-        </div>
-        <p class="small" id="webhook-msg" role="status" aria-live="polite"></p>
-      </div>
-      </div>
-    </details>
-
-    <details class="settings history" id="history">
-      <summary><span id="historyTitle">Past checks</span></summary>
-      <div class="settings-body">
-        <p class="small">Only the summary and red flags the app wrote are kept, on this device only. Your document, its text and its exact words are never saved.</p>
-        <label class="toggle"><input type="checkbox" id="historyOn"> Keep a summary of each check on this device</label>
-        <p class="small" id="historyEmpty">No past checks yet.</p>
-        <ul class="history-list" id="historyList" aria-label="Past checks"></ul>
-        <div class="row">
-          <button type="button" id="clearHistory">Delete all past checks</button>
-        </div>
-        <p class="small" id="historyMsg" role="status" aria-live="polite"></p>
-      </div>
-    </details>
-
     <form id="checkForm" novalidate>
       <fieldset class="choose">
         <legend>1. Add your document</legend>
@@ -230,6 +174,7 @@
         <button type="button" id="sampleBtn" class="secondary">See a sample check first</button>
         <button type="button" id="clearBtn">Clear</button>
       </div>
+      <p id="keyHint" class="small" hidden>Checking your own document needs a free Gemini key. <button type="button" class="linklike" data-keyhelp hidden>Get one in about a minute</button></p>
       <p class="small">Your document is never saved. Your key, settings and (unless you turn it off) a short summary of each check stay in this browser only. "Clear" wipes the screen.</p>
     </form>
 
@@ -327,6 +272,62 @@
       <p class="small" id="compareMsg" role="status" aria-live="polite"></p>
       <p class="report-row"><a id="reportCompare" class="report-link" href="mailto:info@by5.app">Report this result</a> <span class="small">if the AI wrote something offensive or harmful. It opens an email with no document text.</span></p>
     </section>
+    <details class="settings history" id="history">
+      <summary><span id="historyTitle">Past checks</span></summary>
+      <div class="settings-body">
+        <p class="small">Only the summary and red flags the app wrote are kept, on this device only. Your document, its text and its exact words are never saved.</p>
+        <label class="toggle"><input type="checkbox" id="historyOn"> Keep a summary of each check on this device</label>
+        <p class="small" id="historyEmpty">No past checks yet.</p>
+        <ul class="history-list" id="historyList" aria-label="Past checks"></ul>
+        <div class="row">
+          <button type="button" id="clearHistory">Delete all past checks</button>
+        </div>
+        <p class="small" id="historyMsg" role="status" aria-live="polite"></p>
+      </div>
+    </details>
+
+    <details class="settings" id="settings">
+      <summary><span id="keyStatus">Settings: add your free API key</span></summary>
+      <div class="settings-body">
+        <p>This app uses Google's Gemini AI with <strong>your own</strong> key. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get a free key</a> (takes a minute), then paste it here.</p>
+          <p><button type="button" class="onboard-btn" data-keyhelp hidden>Show me how, step by step</button></p>
+        <p class="small warn">On the free tier, Google may use what you send to improve its products. Don't send private documents you're not okay with sharing.</p>
+        <label for="apiKey">Your Gemini API key</label>
+        <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key">
+        <label for="model">AI model</label>
+        <input id="model" type="text" autocomplete="off" spellcheck="false" autocapitalize="off">
+        <p class="small">Leave as is unless you know you want a different model.</p>
+        <div class="row">
+          <button type="button" id="saveSettings" class="primary">Save</button>
+          <button type="button" id="forgetKey">Forget my key</button>
+          <button type="button" id="resetModel">Reset model</button>
+        </div>
+        <p class="small" id="settingsMsg" role="status" aria-live="polite"></p>
+        <p class="small">Your key is saved only in this browser. It is sent only to Google, never to us.</p>
+      <div class="extras" id="extras">
+        <h3>Usage stats</h3>
+        <label class="extras-check"><input type="checkbox" id="stats-toggle" checked> Share anonymous usage stats</label>
+        <p class="small">Helps BY5 see which features get used and fix errors. It sends a random ID made on this device and things like "a result was made", never your files, photos, words, results or key. <a href="privacy.html#usage-statistics">What is sent</a></p>
+        <p class="small" id="stats-gpc" hidden>Your browser sends Global Privacy Control, so usage stats are off.</p>
+        <p class="small" id="stats-id-row" hidden>Your random stats ID: <code id="stats-id"></code>. Email it to info@by5.app to have its events deleted.</p>
+        <div class="extras-row">
+          <button type="button" id="stats-forget">Reset my stats ID</button>
+        </div>
+        <p class="small" id="stats-id-msg" role="status" aria-live="polite"></p>
+        <h3>Send results to my webhook</h3>
+        <label for="webhook-url">Webhook address (optional, https only)</label>
+        <input id="webhook-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="https://hooks.example.com/...">
+        <p class="small">After each result, the app sends it as JSON to this address, so you can connect it to a spreadsheet, a CRM or an automation tool. The data goes to the address you enter, not to BY5. Your key, files and photos are never sent.</p>
+        <div class="extras-row">
+          <button type="button" id="webhook-save" class="primary">Save</button>
+          <button type="button" id="webhook-test">Send test</button>
+          <button type="button" id="webhook-remove">Remove</button>
+        </div>
+        <p class="small" id="webhook-msg" role="status" aria-live="polite"></p>
+      </div>
+      </div>
+    </details>
+
     <section class="about-tool" id="about" data-chrome aria-labelledby="about-title">
       <h2 id="about-title">What this does</h2>
       <p>What Am I Signing? gives you a plain-English summary of a lease, quote or contract, its key terms, red flags quoted word for word, and questions to ask before you sign. Paste the text, upload a PDF or snap photos of the pages.</p>
