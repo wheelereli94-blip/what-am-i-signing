@@ -40,7 +40,7 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "What Am I Signing?",
-    "description": "Free web and Android app that reads a lease, quote or contract you paste, upload as a PDF or photograph, and gives a plain-language summary, key terms, a fairness grade, red flags with quotes and suggested fairer wording, and questions to ask before signing. Can also compare two versions and add a Maine lease checklist. Uses your own Google Gemini key. Not legal advice.",
+    "description": "Free web and Android app that reads a lease, quote or contract you paste, upload as a PDF or photograph, and gives a plain-language summary, key terms, a fairness grade, red flags with quotes and suggested fairer wording, and questions to ask before signing. Can also compare two versions and add a Maine lease checklist. 5 free AI tries a day. Not legal advice.",
     "url": "https://what-am-i-signing.eli-4c5.workers.dev/",
     "applicationCategory": "UtilitiesApplication",
     "operatingSystem": "Web, Android",
@@ -68,7 +68,7 @@
         "name": "Is What Am I Signing? free?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes. It is free with no account. It uses your own free Google Gemini key, which you can get at aistudio.google.com."
+          "text": "Yes. It is free with no account. You get 5 free AI tries a day. For more, add your own free Google Gemini key from aistudio.google.com."
         }
       },
       {
@@ -76,7 +76,7 @@
         "name": "Where is my data stored?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Your document goes from your browser straight to Google's Gemini API with your own key, never to BY5. Past checks are kept only on your device if you turn that on. Anonymous usage stats, with no document text or results, help BY5 improve the app, and you can turn them off in Settings."
+          "text": "Your document goes to Google's Gemini API to be read. With your own key it goes straight there. On a free try it passes through BY5's server, which keeps no copy. Past checks are kept only on your device if you turn that on. Anonymous usage stats, with no document text or results, help BY5 improve the app, and you can turn them off in Settings."
         }
       },
       {
@@ -84,7 +84,7 @@
         "name": "Do I need an account?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "No. There is no sign-up and no login. Add your free key and check a document."
+          "text": "No. There is no sign-up and no login. Add a document and check it."
         }
       }
     ]
@@ -175,7 +175,7 @@
         <button type="button" id="clearBtn">Clear</button>
       </div>
       <p id="keyHint" class="small" hidden>Checking your own document needs a free Gemini key. <button type="button" class="linklike" data-keyhelp hidden>Get one in about a minute</button></p>
-      <p class="small">Your document is never saved. Your key, settings and (unless you turn it off) a short summary of each check stay in this browser only. "Clear" wipes the screen.</p>
+      <p class="small">Checking sends your document to Google's AI. BY5 never saves it. Your key, settings and (unless you turn it off) a short summary of each check stay in this browser only. "Clear" wipes the screen.</p>
     </form>
 
     <p id="status" class="status" role="status" aria-live="polite"></p>
@@ -287,9 +287,9 @@
     </details>
 
     <details class="settings" id="settings">
-      <summary><span id="keyStatus">Settings: add your free API key</span></summary>
+      <summary><span id="keyStatus">Settings</span></summary>
       <div class="settings-body">
-        <p>This app uses Google's Gemini AI with <strong>your own</strong> key. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get a free key</a> (takes a minute), then paste it here.</p>
+        <p>You get 5 free AI tries a day. For more, use Google's Gemini AI with <strong>your own</strong> key. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get a free key</a> (takes a minute), then paste it here.</p>
           <p><button type="button" class="onboard-btn" data-keyhelp hidden>Show me how, step by step</button></p>
         <p class="small warn">On the free tier, Google may use what you send to improve its products. Don't send private documents you're not okay with sharing.</p>
         <label for="apiKey">Your Gemini API key</label>
@@ -331,13 +331,13 @@
     <section class="about-tool" id="about" data-chrome aria-labelledby="about-title">
       <h2 id="about-title">What this does</h2>
       <p>What Am I Signing? gives you a plain-English summary of a lease, quote or contract, its key terms, red flags quoted word for word, and questions to ask before you sign. Paste the text, upload a PDF or snap photos of the pages.</p>
-      <p>It uses your own free Gemini key, and your document goes straight from your browser to Google. It is not legal advice. No account needed.</p>
+      <p>You get 5 free AI tries a day. Your document goes to Google's AI to be read, and BY5 keeps no copy. It is not legal advice. No account needed.</p>
       <p>Part of BY5's free tools. <a href="https://by5.app/?utm_source=what-am-i-signing&amp;utm_medium=free-app&amp;utm_campaign=free-tools&amp;utm_content=about" target="_blank" rel="noopener">See BY5</a>, <a href="embed.html">Embed it on your site</a>, <a href="privacy.html">Privacy</a></p>
     </section>
   </main>
 
   <footer class="foot" data-chrome>
-    <p>Free tool. <strong>Not legal advice.</strong> Your document goes from your browser straight to Google's AI using your key.</p>
+    <p>Free tool. <strong>Not legal advice.</strong> Your document goes to Google's AI to be read. BY5 keeps no copy.</p>
     <p class="install" id="installRow" hidden>Use it like an app: <button type="button" id="installBtn">Add to home screen</button></p>
     <p class="small" id="iosHint" hidden>On iPhone or iPad: tap the Share button in Safari, then "Add to Home Screen".</p>
     <p class="small">Anonymous usage stats are on by default (no files, words or key). Turn them off in Settings.</p>

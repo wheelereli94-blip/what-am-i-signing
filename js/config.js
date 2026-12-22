@@ -13,7 +13,7 @@
 export const CONFIG = {
   app: 'what-am-i-signing',
   // BY5 free tries server (by5-tools-api/free-tries). '' = off: people need their own key.
-  freeTriesUrl: '',
+  freeTriesUrl: 'https://by5-free-tries.eli-4c5.workers.dev',
   appName: "What Am I Signing?",
   version: '1.1.0',
   url: 'https://what-am-i-signing.eli-4c5.workers.dev/',
@@ -25,11 +25,11 @@ export const CONFIG = {
   by5CtaText: 'Contractor or run a service business? BY5 is free to start: scheduling, quotes, invoices and more.',
   onboarding: {
     steps: [
-      "Add your own free Gemini key in Settings (it stays in this browser).",
-      "Paste the document, upload a PDF or take photos of the pages, and pick your role.",
+      "Paste the document, upload a PDF or take photos of the pages.",
+      "Pick your role and tap Check. You get 5 free AI tries a day.",
       "Read the summary, red flags and questions to ask. It is not legal advice.",
     ],
-    keyNote: "The check needs one. It is free with a Google account.",
+    keyNote: "Optional: add one for more than 5 checks a day. It is free with a Google account.",
     buttonClass: 'onboard-btn',
   },
 };
