@@ -60,13 +60,13 @@ On Android, once installed, you can also select text in another app (an email, a
 
 ## Privacy
 
-- There is no server. The page sends your document straight from your browser to Google's Gemini API, using **your** key.
+- Your document is sent only when you press **Check this document**. With **your own** key it goes straight from your browser to Google's Gemini API. On a free try (no key) it goes through BY5's free-tries server, which passes it to Google and keeps no copy.
 - Your document is never saved. Your API key (and model setting, if you change it) is kept in your browser's local storage. **Forget my key** removes it. **Clear** wipes the screen.
 - **Past checks** keeps only the summary, red flags and questions the app wrote, in this browser. Turn it off or **Delete all past checks** in the Past checks panel.
 - Share and the shareable image show red flag titles and short explanations only, never the document's text or quotes.
 - No ads, cookies or outside scripts. Anonymous usage stats (a random ID and events like "a check was made", never your document, results or key) go to PostHog unless you turn them off in Settings or your browser sends Global Privacy Control. See [Analytics](#analytics).
 - On Gemini's free tier, Google may use what you send to improve its products. Don't send private documents you're not okay with sharing.
-- The key is sent only in the `x-goog-api-key` header to `generativelanguage.googleapis.com`. No key is built into the code.
+- Your key is sent only in the `x-goog-api-key` header to `generativelanguage.googleapis.com`. No key is built into the code.
 
 - **BY5 links:** one short line under the results (for contractors) and a footer line link to BY5's free sign-up. Links carry UTM tags that say only which tool and spot the click came from (built in `js/by5-link.js`).
 
